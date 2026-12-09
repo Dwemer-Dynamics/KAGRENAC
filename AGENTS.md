@@ -40,6 +40,22 @@ Follow both when a change touches both.
    wording changes; record new checks as acceptance items. The user launches games; never
    copy or delete their saves.
 
+## Task skills
+
+Before one of these tasks, read its short skill in `docs/skills/`. Each one adds a checklist
+to the rules here and links to the full guide.
+
+| Task | Skill |
+|---|---|
+| Write or review any code | [code-style](docs/skills/code-style/SKILL.md) |
+| Add an NPC action | [add-action](docs/skills/add-action/SKILL.md) |
+| Add a table, column or index | [add-migration](docs/skills/add-migration/SKILL.md) |
+| Add or change a dashboard page | [add-dashboard-page](docs/skills/add-dashboard-page/SKILL.md) |
+| Deploy, configure or pair | [deploy-and-pair](docs/skills/deploy-and-pair/SKILL.md) |
+| Find why a turn, action or voice line failed | [debug-a-turn](docs/skills/debug-a-turn/SKILL.md) |
+| Commit, review or open a pull request | [pr-and-review](docs/skills/pr-and-review/SKILL.md) |
+| Report results | [evidence-report](docs/skills/evidence-report/SKILL.md) |
+
 ## Layout and copies
 
 - For sharing, follow [community publishing](docs/PUBLISHING.md). Keep one authored

@@ -3,7 +3,8 @@
 Start with [AGENTS.md](AGENTS.md) and the rules nearest the files you change. Keep one
 behavioral concern per draft PR and preserve existing work. For a new game integration,
 qualify the installed game and loader before promising support; use
-[engine planning](docs/ENGINE_PLANNING.md).
+[engine planning](docs/ENGINE_PLANNING.md). Coding agents also follow the
+[pr-and-review](docs/skills/pr-and-review/SKILL.md) skill.
 
 ## Validate the change
 
