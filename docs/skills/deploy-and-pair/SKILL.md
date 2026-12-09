@@ -22,11 +22,15 @@ Use `scripts\project.ps1` for everything. Commands and options are in
 
 ## Order
 
-1. `doctor`: read-only. WARN and SKIP lines still need action; exit 0 does not mean ready.
-2. `check`: PHP, shell and client build checks.
-3. `deploy`: installs HEAD, protects the route, checks health and HTTP 403 on private paths.
-4. `configure`: provider, voice and server actions. Start with `-LlmProvider mock`.
-5. `pair`: writes a new private client config. It never overwrites a different pairing.
+1. `new`: from a template checkout only. It creates the mod's own copy with its own id;
+   deploy refuses the template's `example-server` for a new install. Review and commit the
+   copy, then work there. See [New project](../../getting-started.md#new-project).
+2. `doctor`: read-only. WARN and SKIP lines still need action; exit 0 does not mean ready.
+3. `check`: PHP, shell and client build checks.
+4. Commit, then `deploy`: installs HEAD, protects the route, checks health and HTTP 403 on
+   private paths.
+5. `configure`: provider, voice and server actions. Start with `-LlmProvider mock`.
+6. `pair`: writes a new private client config. It never overwrites a different pairing.
 
 ## Check
 

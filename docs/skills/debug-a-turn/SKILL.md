@@ -29,7 +29,7 @@ Find the cause from evidence before changing code. Do not guess and patch.
 | `503 schema_mismatch` | A new `sql/` file is missing from `SCHEMA_MIGRATIONS`. |
 | Action listed under rejected | Not in both allowlists, or no client handler. See [add-action](../add-action/SKILL.md). |
 | Reply ignores the profile | The NPC ID has no profile and no default profile is set. |
-| History or bio belongs to another NPC | The port's `npc.id` is not stable. Use an ID that survives reloads and load order, never the display name. |
+| History or bio belongs to another NPC | The port's `npc.id` is not stable. Use an ID that survives saves, reloads and mod changes, never the display name. |
 | Voice silent | Service not running or off in config. Check before changing code. |
 
 ## Rules

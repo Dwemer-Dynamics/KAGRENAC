@@ -15,7 +15,8 @@ checks people most often miss.
   in `ui/navigation.php`.
 - Reuse `.chim-panel`, `.fields`, `.links` and `.table-wrap`. Do not write a new layout or
   new colours for one page.
-- Escape every printed value with `e()`. Check CSRF on every POST that changes something.
+- Escape every printed value with `e()`. Call `check_csrf()` (`ui/common.php`) on every POST
+  that changes something.
 - Save settings only through `config_update()` in `lib/config_writer.php`. Add a new key to
   `CONFIG_EDITABLE_KEYS` on purpose. Show secrets as "Saved" or "Not set", never their value.
 - Keep queries parameterised and bounded. Opening a page must not start slow work such as a

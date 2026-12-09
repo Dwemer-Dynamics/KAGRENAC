@@ -20,20 +20,23 @@ procedure.
    already been applied, even on your own machine.
 2. Make it safe to run twice: `CREATE TABLE IF NOT EXISTS`, `ADD COLUMN IF NOT EXISTS`,
    `CREATE INDEX IF NOT EXISTS`.
-3. Create a table or column before any statement that uses it.
-4. Keep existing user data and values. Give new columns a default that keeps today's
+3. Do not add transaction statements (`BEGIN;`, `COMMIT;`). `scripts/migrate.php` already
+   runs each file in its own transaction. A `BEGIN` inside a function body is fine.
+4. Create a table or column before any statement that uses it.
+5. Keep existing user data and values. Give new columns a default that keeps today's
    behaviour.
-5. Start the file with a short comment saying what it stores and why.
-6. Append the name to `SCHEMA_MIGRATIONS` in `lib/app.php`, in order.
-7. Query it only through `db_query()` with parameters. Keep transactions database-only: no
+6. Start the file with a short comment saying what it stores and why.
+7. Append the name to `SCHEMA_MIGRATIONS` in `lib/app.php`, in order.
+8. Query it only through `db_query()` with parameters. Keep transactions database-only: no
    HTTP or model calls inside them.
 
 ## Check
 
-- Against a disposable database, never your real one:
-  - `php scripts/migrate.php` on a fresh database, then run it again. The second run must
+- Use a disposable database, never your real one. See
+  [A separate copy with its own database](../../../SETUP.md#a-separate-copy-with-its-own-database).
+  - Fresh install: run `php scripts/migrate.php`, then run it again. The second run must
     apply nothing.
-  - Run it on a database at the previous migration (the upgrade path).
+  - Upgrade: migrate a copy at the previous commit first, then run the new code's migrate.
 - `health.php` reports the new `schema` equal to `expected_schema`.
 - If `migrate.php` exits `3`, `sql/` and `SCHEMA_MIGRATIONS` do not match. See
   [Troubleshooting](../../../SETUP.md#troubleshooting).

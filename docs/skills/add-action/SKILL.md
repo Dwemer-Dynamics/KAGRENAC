@@ -14,22 +14,26 @@ the action is silently refused or, worse, runs without a check. Follow
 - The user asked for this action. Do not add actions on your own.
 - [ENGINE_PACK.md](../../engine-packs/ENGINE_PACK.md) cites the game mechanism that performs
   it. No guessed hooks or addresses.
-- You know its target (always the request's `npc.id`) and its preconditions, such as
-  "companion loaded and alive".
+- The actor is always the NPC the request was sent to. Decide its target rule:
+  `request_npc` (it gets that NPC as `args.target_id`) or `null` (no `args`, like `wave`).
+- Write down its preconditions, such as "companion loaded and alive".
 
 ## Every place, in one change
 
 1. **Server catalog:** one entry in `ActionCatalog::KNOWN` (`lib/action_catalog.php`) with
    its prompt hint and target rule.
-2. **Server allowlist:** `allowed_actions` in the private config, through
-   `project.ps1 configure -AllowedActions`. Never commit it in shipped config before
-   in-game proof.
-3. **Protocol:** document the action in [PROTOCOL.md](../../../PROTOCOL.md). If a version-1
-   client would misread it, bump the protocol in server and client together.
-4. **Client handler:** one explicit handler registered with
-   `TurnRuntime::setActionHandler()` and one `GameAdapter` method. Never map action names to
-   console commands, scripts or paths.
-5. **Client allowlist:** the client's own `allowed_actions`.
+2. **Mock reply (optional, for testing):** a branch in `mock_reply()` (`lib/llm.php`) so mock
+   mode can request it.
+3. **Server allowlist:** `allowed_actions` in the private config, through
+   `project.ps1 configure -AllowedActions`.
+4. **Protocol:** document the action in [PROTOCOL.md](../../../PROTOCOL.md). An optional
+   action in the existing shape needs no version bump; anything a version-1 client would
+   misread needs a bump in server and client together.
+5. **Client handler:** one `GameAdapter` method and one explicit handler registered with
+   `TurnRuntime::setActionHandler()`. Never map action names to console commands, scripts or
+   paths.
+6. **Client allowlist:** `allowed_actions` in the private client `config.json`. Add it to
+   `client/config.default.json` only to ship it on purpose, after in-game proof.
 
 ## Rules
 
@@ -42,7 +46,8 @@ the action is silently refused or, worse, runs without a check. Follow
 
 ## Check
 
-- Run the checks in [WAVE_ACTION.md, Prove both allowlists](../../../WAVE_ACTION.md#4-prove-both-allowlists).
+- Build x64 and x86 with `client/scripts/build.ps1`, lint PHP and run the server smoke checks.
+- Run the cases in [WAVE_ACTION.md, Prove both allowlists](../../../WAVE_ACTION.md#4-prove-both-allowlists).
 - Pass the gates in
   [Awareness and actions](../../feature-recipes/PORT_RECIPES.md#awareness-and-actions):
   cited mechanism, guarded local check, then in-game verification.

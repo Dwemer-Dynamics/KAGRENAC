@@ -36,22 +36,23 @@ These add to [Keep it simple](../../../AGENTS.md#keep-it-simple) in AGENTS.md. R
 
 - An optional feature that is off or broken returns a clear error. Never return a reply that
   looks like success, an invented value or a silent default for required data.
-- Do not hide missing code with `function_exists()` or `class_exists()` checks.
-- Do not swallow errors with an empty `catch`. Log with `app_log()` and return a short error
-  code.
+- Do not guard the project's own functions or classes with `function_exists()` or
+  `class_exists()` to hide missing code. Checking for an optional PHP extension (such as
+  `posix_geteuid` or `opcache_invalidate`) is fine.
+- Do not swallow errors with an empty `catch`. Log with `app_log()` and reply with
+  `fail()` (both in `lib/app.php`) and a short error code.
 
 ## Plain English
 
-- Comments, logs, errors, commit messages and docs use short, plain sentences.
-- Avoid jargon such as "contract", "consumer", "producer", "orchestrate" or "leverage" when a
-  plain word works. Say what the code does.
-- Give each new file a one-line purpose comment at the top. Add a short comment above a
-  function when its role is not obvious from its name.
+- Comments, logs, errors, commit messages and docs use short, plain sentences that say what
+  the code does.
+- Give each new file a one-line purpose comment at the top, as the existing files do. Add a
+  short comment above a function when its role is not obvious from its name.
 
 ## Check
 
 - Search the diff for new names that appear in only one place (possible dormant code) and
   for names already declared elsewhere (possible duplicates).
 - Search the diff for empty `catch` blocks, `?? ''` or `?? 0` on required values, and
-  `function_exists`.
-- Read new comments and messages once for jargon.
+  `function_exists` or `class_exists` on project code.
+- Read new comments and messages once for clarity.

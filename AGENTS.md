@@ -43,11 +43,14 @@ Follow both when a change touches both.
 ## Task skills
 
 Before one of these tasks, read its short skill in `docs/skills/`. Each one adds a checklist
-to the rules here and links to the full guide.
+to the rules here and links to the full guide. Skills are plain Markdown for any coding
+agent; their `name`/`description` front matter follows the open `SKILL.md` format, so tools
+that load skill folders can use `docs/skills/` directly.
 
 | Task | Skill |
 |---|---|
 | Write or review any code | [code-style](docs/skills/code-style/SKILL.md) |
+| Write PHP, C, C++, Rust or other port code; file sizes | [languages](docs/skills/languages/SKILL.md) |
 | Add an NPC action | [add-action](docs/skills/add-action/SKILL.md) |
 | Add a table, column or index | [add-migration](docs/skills/add-migration/SKILL.md) |
 | Add or change a dashboard page | [add-dashboard-page](docs/skills/add-dashboard-page/SKILL.md) |
