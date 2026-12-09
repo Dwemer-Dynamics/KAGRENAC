@@ -1,26 +1,29 @@
 ---
 name: deploy-and-pair
-description: Deploy the mod's server into DwemerDistro, configure providers and pair the game client. Use for any install, update, deploy, configure or pairing request.
+description: Deploy a mod's server into DwemerDistro, configure providers and pair the game client. Use for any install, update, deploy, configure or pairing request.
 ---
 
 # Deploy and pair
 
-Use `scripts\project.ps1` for everything. Commands and options are in
-[getting-started, project.ps1](../../getting-started.md#scriptsprojectps1).
+**If the mod has `scripts\project.ps1`** (a copy of this template), use it for everything.
+Commands and options are in [getting-started, project.ps1](../../getting-started.md#scriptsprojectps1).
+
+**Otherwise**, use the mod's own documented deploy route. A custom mod installs through
+Core's custom-mod manager: a Git install from its `dwemer-mod.json` manifest, or a release
+install with `release-install --expect-commit`. Core's `CUSTOM_MODS.md` describes both.
 
 ## Rules
 
 - Use the DwemerDistro the user names. Never reinstall or replace it as part of setup. If
   none is installed, see [Before you start](../../getting-started.md#before-you-start).
 - Never hand-edit the distro: no changes to Apache sites, ports, users, permissions or Core
-  scripts. Core and `project.ps1` own them. If something there is wrong, report it.
-- Deploy installs committed HEAD only. Commit first; deploy refuses dirty or untracked files.
+  scripts. Core and the mod's deploy tool own them. If something there is wrong, report it.
+- Deploy committed source only. Commit first.
 - Never adopt, repoint or overwrite another mod's install, database or pairing.
-- Keys go on the dashboard **API keys** page or in private config, never in chat, commits
-  or logs.
-- Keep both action lists empty (`-AllowedActions none`) until conversation works.
+- Keys go in the dashboard's keys page or in private config, never in chat, commits or logs.
+- Keep action lists empty until conversation works.
 
-## Order
+## Order with project.ps1
 
 1. `new`: from a template checkout only. It creates the mod's own copy with its own id;
    deploy refuses the template's `example-server` for a new install. Review and commit the
@@ -29,15 +32,18 @@ Use `scripts\project.ps1` for everything. Commands and options are in
 3. `check`: PHP, shell and client build checks.
 4. Commit, then `deploy`: installs HEAD, protects the route, checks health and HTTP 403 on
    private paths.
-5. `configure`: provider, voice and server actions. Start with `-LlmProvider mock`.
+5. `configure`: provider, voice and server actions. Start with `-LlmProvider mock` and
+   `-AllowedActions none`.
 6. `pair`: writes a new private client config. It never overwrites a different pairing.
 
 ## Check
 
-- `health.php` returns 200 and `schema` equals `expected_schema`.
-- `doctor` reports all exposure probes denied (HTTP 403).
-- A real provider is ready only after the dashboard **Send test**, or
-  `configure -TestProviders`, returns a real reply.
+- The health URL returns 200. Core requires only that. This template also reports `schema`
+  equal to `expected_schema`.
+- Private paths (`.git`, config, source folders) return 403 on every listener.
+- A real provider is ready only after a real test reply (the dashboard's send test, or
+  `configure -TestProviders` in this template).
 - Voice works only when a person heard it. See the
   [evidence-report](../evidence-report/SKILL.md) skill.
-- Problems: [SETUP.md, Troubleshooting](../../../SETUP.md#troubleshooting).
+- Problems: [SETUP.md, Troubleshooting](../../../SETUP.md#troubleshooting) and the
+  [debug-a-turn](../debug-a-turn/SKILL.md) skill.

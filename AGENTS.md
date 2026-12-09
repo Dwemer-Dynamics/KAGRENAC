@@ -50,9 +50,13 @@ that load skill folders can use `docs/skills/` directly.
 | Task | Skill |
 |---|---|
 | Write or review any code | [code-style](docs/skills/code-style/SKILL.md) |
-| Write PHP, C, C++, Rust or other port code; file sizes | [languages](docs/skills/languages/SKILL.md) |
+| Write PHP, C/C++, C#, Python or game-script code; file sizes | [languages](docs/skills/languages/SKILL.md) |
 | Add an NPC action | [add-action](docs/skills/add-action/SKILL.md) |
-| Add a table, column or index | [add-migration](docs/skills/add-migration/SKILL.md) |
+| Design tables, keys, constraints and indexes | [database-design](docs/skills/database-design/SKILL.md) |
+| Add or change a migration | [add-migration](docs/skills/add-migration/SKILL.md) |
+| Add runtime files, scripts, locks or sudo; fix permission errors | [runtime-permissions](docs/skills/runtime-permissions/SKILL.md) |
+| Add sockets, streaming or calls into the game | [realtime-and-streaming](docs/skills/realtime-and-streaming/SKILL.md) |
+| Touch a turn, page, query, polling or worker; fix slowness | [performance](docs/skills/performance/SKILL.md) |
 | Add or change a dashboard page | [add-dashboard-page](docs/skills/add-dashboard-page/SKILL.md) |
 | Deploy, configure or pair | [deploy-and-pair](docs/skills/deploy-and-pair/SKILL.md) |
 | Find why a turn, action or voice line failed | [debug-a-turn](docs/skills/debug-a-turn/SKILL.md) |

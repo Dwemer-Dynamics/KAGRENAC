@@ -14,25 +14,30 @@ the order to follow.
   features; they are often cut later.
 - If the repository has a remote, search its open pull requests and recent commits for the
   same area. Do not duplicate work in progress.
-- Start a branch from the latest base branch. Do not base it on another unmerged pull
-  request branch.
+- Branch from the latest version of the repository's pull request target (often `unstable`;
+  `main` in this template). Do not base it on another unmerged pull request branch.
 
 ## Keep it reviewable
 
 - One behaviour per pull request. Around 1,500 changed lines is a sign to split. Do not split
-  a change that would be broken in between.
+  a change that would be broken in between; if you keep it whole, state its size and why.
 - No formatting sweeps, file moves or cleanup mixed into a feature.
 - Never commit generated or private files: builds, DLLs, archives, logs, caches, databases,
-  `config/config.php`, client `config.json`, keys, voice samples or OS metadata files.
+  private config, client `config.json`, keys, voice samples or OS metadata files.
+- When one feature spans a server and a game repository, open a pull request in each, link
+  them to each other and say which must land first.
 
 ## Review your own diff
 
-1. Run [Checks before finishing](../../../AGENTS.md#checks-before-finishing).
+1. Run the repository's checks. In this template:
+   [Checks before finishing](../../../AGENTS.md#checks-before-finishing). Also run the
+   repository's existing tests for the area you touched. Add new tests only when the
+   repository or the user requires them.
 2. Read the whole diff in a separate pass, as a reviewer would. Use the
-   [code-style](../code-style/SKILL.md) checks.
+   [code-style](../code-style/SKILL.md) and [languages](../languages/SKILL.md) checks.
 3. Fix what you find and rerun the checks.
-4. After any merge or rebase, lint every touched file again (`php -l`) and load the main
-   pages and endpoints. Merges often drop an import or duplicate a function.
+4. After any merge or rebase, lint every touched file again and load the main pages and
+   endpoints. Merges often drop an import, duplicate a function or reorder migrations.
 
 ## Commit and open the pull request
 
@@ -40,5 +45,7 @@ the order to follow.
 - Search the staged diff for keys, tokens, personal paths and debug logging.
 - Write a short commit message that says what changed in plain English.
 - Open the pull request as a draft. Never merge, force-push or publish unless the user asks.
-- In the description: what changed, why, the exact checks that ran, and what was not
+- In the description: what changed and why, a standards check (rules checked and any
+  justified exceptions), the exact checks that ran, linked pull requests, and what was not
   tested. See the [evidence-report](../evidence-report/SKILL.md) skill.
+- Review findings are evidence about one change, not new permanent rules.
