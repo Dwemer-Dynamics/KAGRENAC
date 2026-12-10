@@ -64,23 +64,21 @@ database first, and only fast-forwards. To pair the console client with this ins
 actual route, `.../custom-mods/example-server`, rather than the manual-install default
 ([SETUP.md, Connect them](SETUP.md#3-connect-them)).
 
-## Branches: main and dev
+## Branches
 
-This repository offers two branches:
+This repository offers one branch, `main`, the stable baseline:
 
 ```json
-"branches": { "default": "main", "allowed": ["main", "dev"] }
+"branches": { "default": "main", "allowed": ["main"] }
 ```
 
-| Branch | Use it for |
-|---|---|
-| `main` (default) | The stable baseline. New installs use it. |
-| `dev` | Development work that has not reached `main` yet. It may change more often. |
+A mod may offer more branches, for example `"allowed": ["main", "dev"]`. Every listed branch
+must exist on the repository before the manifest names it, and the rules below apply.
 
 **Update** and **Switch** are the helper's `update` and `switch` operations; the launcher
 calls the same operations for an installed branch mod.
 
-- **Switch** moves an install to the other branch. The launcher first shows the exact
+- **Switch** moves an install to another offered branch. The launcher first shows the exact
   commit it will install; it then backs up the config and database, keeps the private
   config, migrates and checks health. If the switch fails, the code goes back to the
   previous branch and commit, but database changes are **not** rolled back; restore the
@@ -90,22 +88,22 @@ calls the same operations for an installed branch mod.
 - Only the manifest on the default branch (`main`) decides which branches are offered, and
   every listed branch must exist.
 
-Because users can switch in both directions, keep both branches compatible with the same
-database:
+When a mod offers more than one branch, users can switch in both directions, so keep every
+offered branch compatible with the same database:
 
 - Every offered branch keeps the same `id` and `config_path`.
 - Migrations are additive and safe to run twice (`CREATE TABLE IF NOT EXISTS`,
   `ADD COLUMN IF NOT EXISTS`). Never drop or rename a table or column another offered
   branch still reads, and do not fail on tables or columns you do not know.
-- At first, `main` and `dev` share the same schema: the same `sql/*.sql` files and the same
-  `SCHEMA_MIGRATIONS` list in `lib/app.php`.
+- When a second branch is added, both start with the same schema: the same `sql/*.sql` files
+  and the same `SCHEMA_MIGRATIONS` list in `lib/app.php`.
 - The server refuses a database that has a migration its code does not list
   (`schema_too_new` in `lib/app.php`; `scripts/migrate.php` exits 3 and changes nothing),
   even when that migration's SQL is purely additive. So before either branch offers a newer
   schema, add the same `sql/NNN_name.sql` file and the same `SCHEMA_MIGRATIONS` entry to
   both offered branches, so an install can switch back and forth.
-- A migration that exists only on `dev` blocks switching back to an older `main`: once
-  `dev` has applied it, `main` refuses that database until `main` also lists that migration.
+- A migration that exists only on one branch blocks switching back to another: once that
+  branch has applied it, the other refuses the database until it also lists that migration.
 
 ## Making your own launcher mod from this template
 
@@ -113,8 +111,8 @@ A copy of this template is a different mod. To share it with players, publish a 
 release ([community publishing](docs/PUBLISHING.md)). If you also offer a version 1 branch
 install, before publishing it:
 
-- Create your own public HTTPS repository and its branches (for example `main` and `dev`),
-  and set `project_url` to that repository.
+- Create your own public HTTPS repository, push every branch the manifest offers (just `main`
+  unless you add more), and set `project_url` to that repository.
 - Your new `id` is a folder Core's web protection does not know. Set `server_folder` (for
   example `"MyModServer"`; `project.ps1 new` does): Core then installs the mod at
   `/var/www/html/MyModServer` and denies `.git/`, the source folders, `config.json` and `.env`
