@@ -15,11 +15,18 @@ into KAGRENAC. No tools are installed by this catalogue.
 | Unity Mono/IL2CPP | BepInEx or MelonLoader after runtime/architecture inventory; AssetRipper for assets | Candidate plugin/hook and asset workflow | Correct runtime variant, supported loader release, object lifecycle and player/NPC APIs |
 | RE Engine | REFramework and its supported-game docs | Candidate scripting/plugin and reflected runtime route | Game/version-specific hooks and safe entity/action calls |
 | Souls games | Smithbox/WitchyBND for game data; a loader explicitly supporting the exact title/edition | Map/param/event data and separately a launch/loading mechanism | Edition, offline enforcement, save isolation and runtime companion control |
+| Bethesda-style script extenders | The extender release for the exact executable, plus an address library where one exists | Native plugin load point, game-thread task queue and extended script functions | Executable build and hash, per-build offsets, coexistence with other plugins |
+| OpenMW Lua | The engine's own Lua API docs for the installed OpenMW version | Script types, callbacks, UI and input APIs available to mods | API revision of the installed build, script I/O limits, helper route for HTTP/audio, save behaviour |
+| Bannerlord (Harmony) | The game's own module system, then Harmony patches from a module | Module load callbacks, game-thread hooks and patch points | Game version and .NET runtime of that build, module dependencies and load order |
 | Unknown native engine | Ghidra static analysis, then a bounded x64dbg/Frida probe if needed | Candidate types/functions and observed behavior on the exact executable | Thread ownership, lifetime, safe invocation and update compatibility |
 
 An asset editor does not provide a runtime NPC API. A loader does not provide AI movement.
 An address/signature belongs to one qualified build until proven otherwise. Begin with the
 least invasive documented mechanism that can deliver the requested feature.
+
+Known traps per engine family: [Unreal](../engine-packs/unreal.md),
+[Unity (Mono)](../engine-packs/unity-mono.md), [script VMs](../engine-packs/script-vms.md)
+and [native C++ loaders](../engine-packs/native-cpp-loaders.md).
 
 ## Current upstream shortlist
 
