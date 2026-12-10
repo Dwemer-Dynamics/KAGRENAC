@@ -6,8 +6,9 @@ description: Survey the installed game, choose a loader, run a first read-only p
 # Plan the game integration
 
 The full method is [Engine planning](../../ENGINE_PLANNING.md). This is the order and the
-checks people skip. Engine-family notes may also exist under `docs/engine-packs/`; use them
-as leads, then check them against this game build.
+checks people skip. Start from the engine-family notes in
+[docs/engine-packs/](../../engine-packs/) (`unreal.md`, `unity-mono.md`, `script-vms.md`,
+`native-cpp-loaders.md`) as leads, then check them against this game build.
 
 ## Steps
 
