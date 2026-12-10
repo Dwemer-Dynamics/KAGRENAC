@@ -14,7 +14,7 @@
     "database_placeholder": "example_ai_mod",
     "migrate_script": "scripts/migrate.php"
   },
-  "branches": { "default": "main", "allowed": ["main", "dev"] },
+  "branches": { "default": "main", "allowed": ["main"] },
   "assets": {
     "icon": "ui/images/kagrenac.png",
     "banner": "ui/images/kagrenac.png"
