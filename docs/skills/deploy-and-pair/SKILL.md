@@ -36,7 +36,9 @@ install with `release-install --expect-commit`. Core's `CUSTOM_MODS.md` describe
 1. `new`: from a template checkout only. It creates the mod's own copy with its own id;
    deploy refuses the template's `example-server` for a new install. Review and commit the
    copy, then work there. See [New project](../../getting-started.md#new-project).
-2. `doctor`: read-only. WARN and SKIP lines still need action; exit 0 does not mean ready.
+2. `doctor`: read-only. A WARN or SKIP about something the mod needs still needs action; one
+   about an optional service the user did not choose can be ignored. Exit 0 does not mean
+   ready.
 3. `check`: PHP, shell and client build checks.
 4. Commit, then `deploy`: installs HEAD, protects the route, checks health and HTTP 403 on
    private paths. A refused deploy may already have saved the route protection and a private
