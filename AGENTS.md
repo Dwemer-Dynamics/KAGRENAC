@@ -47,6 +47,29 @@ to the rules here and links to the full guide. Skills are plain Markdown for any
 agent; their `name`/`description` front matter follows the open `SKILL.md` format, so tools
 that load skill folders can use `docs/skills/` directly.
 
+### Building the mod
+
+In [PROJECT.md](PROJECT.md) stage order.
+
+| Stage | Task | Skill |
+|---|---|---|
+| Before 1 | Check the PC's tools: Git, GitHub, Visual Studio, WSL, DwemerDistro, Python | [check-prerequisites](docs/skills/check-prerequisites/SKILL.md) |
+| 1. Brief; 3. DwemerDistro | Create the mod's own repository, commit, push and first deploy | [start-a-mod](docs/skills/start-a-mod/SKILL.md) |
+| 2. Integration plan | Survey the game, choose a loader, probe and decide readiness | [plan-game-integration](docs/skills/plan-game-integration/SKILL.md) |
+| 3. DwemerDistro; 6b. paired | Deploy, configure or pair | [deploy-and-pair](docs/skills/deploy-and-pair/SKILL.md) |
+| 4. LLM; 5. Voice | Provider key, model, tests, PocketTTS and Parakeet | [setup-providers-and-voice](docs/skills/setup-providers-and-voice/SKILL.md) |
+| 6a. Game-side build; 6b. paired | Lay out `ports/<engine>/`, its route and build records | [build-port-skeleton](docs/skills/build-port-skeleton/SKILL.md) |
+| 6c. First prototype; 6d. Action | Ask the user for an in-game test and record the answer | [request-game-test](docs/skills/request-game-test/SKILL.md) |
+| 7. Expand | Import reviewed NPC bios and world facts | [add-npc-content](docs/skills/add-npc-content/SKILL.md) |
+| 7. Expand | Log or react to a game event | [add-game-event](docs/skills/add-game-event/SKILL.md) |
+| 7. Expand | Add a background service in DwemerDistro (only when asked) | [background-services](docs/skills/background-services/SKILL.md) |
+| After 7 | Package and publish a release for players | [publish-release](docs/skills/publish-release/SKILL.md) |
+| Any | Back up, restore or remove an install | [backup-restore-remove](docs/skills/backup-restore-remove/SKILL.md) |
+| Any | Take changes from the template | [update-from-template](docs/skills/update-from-template/SKILL.md) |
+| Any | Report results | [evidence-report](docs/skills/evidence-report/SKILL.md) |
+
+### Changing code
+
 | Task | Skill |
 |---|---|
 | Write or review any code | [code-style](docs/skills/code-style/SKILL.md) |
@@ -58,10 +81,8 @@ that load skill folders can use `docs/skills/` directly.
 | Add sockets, streaming or calls into the game | [realtime-and-streaming](docs/skills/realtime-and-streaming/SKILL.md) |
 | Touch a turn, page, query, polling or worker; fix slowness | [performance](docs/skills/performance/SKILL.md) |
 | Add or change a dashboard page | [add-dashboard-page](docs/skills/add-dashboard-page/SKILL.md) |
-| Deploy, configure or pair | [deploy-and-pair](docs/skills/deploy-and-pair/SKILL.md) |
 | Find why a turn, action or voice line failed | [debug-a-turn](docs/skills/debug-a-turn/SKILL.md) |
 | Commit, review or open a pull request | [pr-and-review](docs/skills/pr-and-review/SKILL.md) |
-| Report results | [evidence-report](docs/skills/evidence-report/SKILL.md) |
 
 ## Layout and copies
 

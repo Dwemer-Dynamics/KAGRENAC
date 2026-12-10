@@ -1,0 +1,54 @@
+---
+name: background-services
+description: Add a background process that runs inside DwemerDistro and starts with it, safely. Use only when the user has explicitly asked for a background service; never add one by default.
+---
+
+# Background services
+
+By default a mod has no background service, worker, queue, watcher or startup task
+([AGENTS.md](../../../AGENTS.md#keep-it-simple)). `project.ps1` never starts one. Use this
+skill only after the user asked for one. Record the request and why in PROJECT.md
+Decisions. This is about the WSL side only; a game-side helper follows
+[automatic load and connect](../../ENGINE_PLANNING.md#automatic-load-and-connect).
+
+## How DwemerDistro starts things
+
+- There is no systemd. Keep it off; do not enable it in `/etc/wsl.conf`.
+- A service is an init.d script, `/etc/init.d/<name>`, with `start`, `stop` and `status`.
+- To start it with the distro, read `/etc/wsl.conf` first. Keep its existing `[boot]`
+  `command=` line and append yours after it (`; /etc/init.d/<name> start`). Never replace
+  the line or add a second one.
+- Tell the user before adding it: DwemerDistro's OS maintenance check refuses to run while
+  `/etc/wsl.conf` starts any other boot command. Remove the appended part before that
+  maintenance and add it back afterwards.
+
+## Rules for the service
+
+- Use absolute paths for every executable and file; the boot command has no useful `PATH`.
+- Run as an unprivileged account (normally `dwemer`), never as root. Follow the
+  [runtime-permissions](../runtime-permissions/SKILL.md) skill for files, modes and locks.
+- At start, wait with a time limit for PostgreSQL and then for the mod's own `health.php`
+  to answer ok. The distro's own start restarts Apache and PostgreSQL, so reconnect after a
+  database restart instead of exiting.
+- Listen on loopback (`127.0.0.1`) only. Never open a port to the network.
+- One instance only: a pidfile or lock, checked at start. `stop` stops only that process and
+  waits until it has exited. Never kill by name.
+- Logs go to a file the service owns, outside the web root, with a size limit. Never log
+  keys, prompts, transcripts, audio or provider bodies.
+- No automatic retries of paid calls.
+
+## Updates
+
+Before `project.ps1 deploy` or any update, stop the service and wait until it has exited.
+Deploy, check health, then start it again. A service left running can hold old code or
+files the update changes.
+
+## Check
+
+- `start`, `status`, `stop`, then `start` twice: still one instance.
+- Stop PostgreSQL briefly: the service waits or reports, and recovers.
+- Real restart: `wsl --shutdown`, then start the distro the usual way. The service comes up
+  by itself after health is ok. Only the user's own distro, with their go-ahead, because it
+  stops every WSL program.
+- `ss -ltnp` shows its port only on `127.0.0.1`.
+- Report each check separately; a service that started once is not a restart test.
