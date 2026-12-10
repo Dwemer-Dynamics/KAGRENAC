@@ -50,7 +50,8 @@ jobs:
           if grep -q '^applied:' second-run.log; then echo "The second run applied migrations again."; exit 1; fi
       - name: Mock smoke checks
         run: |
-          php -S 127.0.0.1:8080 -t . > php-server.log 2>&1 &
+          # Several workers, so a cancel can arrive while a slow turn is still running.
+          PHP_CLI_SERVER_WORKERS=4 php -S 127.0.0.1:8080 -t . > php-server.log 2>&1 &
           for i in $(seq 1 20); do curl -fsS -o /dev/null http://127.0.0.1:8080/health.php && break; sleep 0.5; done
           SMOKE_SKIP_WEB_PROTECTION=1 bash scripts/smoke.sh http://127.0.0.1:8080
       - name: Cancellation smoke checks
