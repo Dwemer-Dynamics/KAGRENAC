@@ -121,4 +121,3 @@ The repository root is the server; everything else sits beside it in one reposit
 | Add NPC bios and world knowledge in bulk | [Content authoring](docs/CONTENT_AUTHORING.md) |
 | Rebrand your mod | [MAKE_IT_YOURS.md](MAKE_IT_YOURS.md) |
 | Share a finished mod | [Community publishing](docs/PUBLISHING.md) |
-| Contribute or report a problem | [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) |
