@@ -12,7 +12,8 @@ the action is silently refused or, worse, runs without a check. Follow
 ## Before you start
 
 - The user asked for this action. Do not add actions on your own.
-- [ENGINE_PACK.md](../../engine-packs/ENGINE_PACK.md) cites the game mechanism that performs
+- The mod's own `ports/<engine>/ENGINE_PACK.md` (from the
+  [template](../../engine-packs/ENGINE_PACK.md)) cites the game mechanism that performs
   it. No guessed hooks or addresses.
 - The actor is always the NPC the request was sent to. Decide its target rule:
   `request_npc` (it gets that NPC as `args.target_id`) or `null` (no `args`, like `wave`).
