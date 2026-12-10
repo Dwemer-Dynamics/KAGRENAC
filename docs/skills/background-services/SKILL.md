@@ -15,12 +15,12 @@ Decisions. This is about the WSL side only; a game-side helper follows
 
 - There is no systemd. Keep it off; do not enable it in `/etc/wsl.conf`.
 - A service is an init.d script, `/etc/init.d/<name>`, with `start`, `stop` and `status`.
-- To start it with the distro, read `/etc/wsl.conf` first. Keep its existing `[boot]`
-  `command=` line and append yours after it (`; /etc/init.d/<name> start`). Never replace
-  the line or add a second one.
-- Tell the user before adding it: DwemerDistro's OS maintenance check refuses to run while
-  `/etc/wsl.conf` starts any other boot command. Remove the appended part before that
-  maintenance and add it back afterwards.
+- Core has no start hook for custom mod services yet. Do not edit `/etc/wsl.conf`'s `[boot]`
+  line or Core's start scripts to add one: that is hand-editing the distro, and Core's OS
+  maintenance refuses to run while the boot line starts anything else.
+- Until Core offers a hook, start the service with its documented `start` command, record
+  "starts with the distro" as pending in PROJECT.md, and report the missing hook to the
+  distro owner.
 
 ## Rules for the service
 
@@ -47,8 +47,8 @@ files the update changes.
 
 - `start`, `status`, `stop`, then `start` twice: still one instance.
 - Stop PostgreSQL briefly: the service waits or reports, and recovers.
-- Real restart: `wsl --shutdown`, then start the distro the usual way. The service comes up
-  by itself after health is ok. Only the user's own distro, with their go-ahead, because it
-  stops every WSL program.
+- Real restart (only once a supported start hook exists): `wsl --shutdown`, then start the
+  distro the usual way, and confirm the service comes up after health is ok. Only with the
+  user's go-ahead, because it stops every WSL program.
 - `ss -ltnp` shows its port only on `127.0.0.1`.
 - Report each check separately; a service that started once is not a restart test.

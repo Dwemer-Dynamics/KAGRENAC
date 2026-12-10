@@ -38,8 +38,9 @@ This is the order, with Git in plain words. Check tools first with the
 
    Never point `origin` at the template. Add `project_url` to `dwemer-mod.json` once the
    mod has its own public repository.
-5. **Doctor.** `project.ps1 doctor -WslDistro <distro>`. It only reads. WARN and SKIP lines
-   still need action; exit 0 does not mean ready.
+5. **Doctor.** `project.ps1 doctor -WslDistro <distro>`. It only reads. A WARN or SKIP
+   about something the mod needs still needs action; one about an optional service the user
+   did not choose can be ignored. Exit 0 does not mean ready.
 6. **Deploy.** `project.ps1 deploy -WslDistro <distro>`. It installs the committed HEAD at
    `/var/www/html/<Name>Server` (see [Server folder](../../getting-started.md#server-folder)).
    Uncommitted or untracked files stop it, so commit first.
