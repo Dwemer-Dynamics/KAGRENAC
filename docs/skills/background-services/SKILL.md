@@ -14,13 +14,18 @@ Decisions. This is about the WSL side only; a game-side helper follows
 ## How DwemerDistro starts things
 
 - There is no systemd. Keep it off; do not enable it in `/etc/wsl.conf`.
-- A service is an init.d script, `/etc/init.d/<name>`, with `start`, `stop` and `status`.
-- Core has no start hook for custom mod services yet. Do not edit `/etc/wsl.conf`'s `[boot]`
-  line or Core's start scripts to add one: that is hand-editing the distro, and Core's OS
-  maintenance refuses to run while the boot line starts anything else.
-- Until Core offers a hook, start the service with its documented `start` command, record
-  "starts with the distro" as pending in PROJECT.md, and report the missing hook to the
-  distro owner.
+- Declare one tracked script in the manifest, `"setup": { ..., "service_script":
+  "scripts/service.sh" }`, that takes `start`, `stop` and `status`. Keep it in `scripts/`,
+  which Core's web protection denies.
+- Core runs it as `dwemer`, never root, from the mod folder, with a 60-second limit:
+  `start` when the distro starts and after an install or update passes its health check,
+  `stop` before an update changes code and on unregister. `start` must launch the worker in
+  the background and return at once.
+- Its output goes to `/var/log/dwemerdistro-custom-mods/<id>.log`. To run it by hand, use
+  `sudo ddistro_custom_mod start-services <id>` or `stop-services <id>`.
+- This needs a Core with `start-services` (run **Update Distro**). Never edit
+  `/etc/wsl.conf`'s `[boot]` line or Core's start scripts instead: that is hand-editing the
+  distro, and Core's OS maintenance refuses to run while the boot line starts anything else.
 
 ## Rules for the service
 
@@ -39,16 +44,18 @@ Decisions. This is about the WSL side only; a game-side helper follows
 
 ## Updates
 
-Before `project.ps1 deploy` or any update, stop the service and wait until it has exited.
-Deploy, check health, then start it again. A service left running can hold old code or
-files the update changes.
+`project.ps1 deploy` updates through Core, which runs `stop` before the code changes and
+`start` after health passes. `stop` must wait until the worker has exited: a worker left
+running can hold old code or files the update changes.
 
 ## Check
 
 - `start`, `status`, `stop`, then `start` twice: still one instance.
 - Stop PostgreSQL briefly: the service waits or reports, and recovers.
-- Real restart (only once a supported start hook exists): `wsl --shutdown`, then start the
-  distro the usual way, and confirm the service comes up after health is ok. Only with the
-  user's go-ahead, because it stops every WSL program.
+- `sudo ddistro_custom_mod stop-services <id>` then `start-services <id>`: both report OK and
+  the log shows each run.
+- Real restart: `wsl --shutdown`, then start the distro the usual way, and confirm the
+  service comes up by itself. Only with the user's go-ahead, because it stops every WSL
+  program.
 - `ss -ltnp` shows its port only on `127.0.0.1`.
 - Report each check separately; a service that started once is not a restart test.

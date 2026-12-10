@@ -95,8 +95,12 @@ def validate(manifest):
     if manifest["requirements"] != {"php": "8.2", "postgresql": True} or manifest["requirements"].get("postgresql") is not True:
         raise ValueError("requirements must specify PHP 8.2 and PostgreSQL.")
     setup = manifest["setup"]
-    if not isinstance(setup, dict) or set(setup) != {"config_template", "config_path", "migrate_script", "token_placeholder", "database_placeholder"}:
-        raise ValueError("Use the standard server setup fields.")
+    standard = {"config_template", "config_path", "migrate_script", "token_placeholder", "database_placeholder"}
+    # service_script is the one optional setup field: a tracked .sh file Core runs as dwemer to start and stop a worker.
+    if not isinstance(setup, dict) or not standard <= set(setup) <= standard | {"service_script"}:
+        raise ValueError("Use the standard server setup fields (and optionally service_script).")
+    if "service_script" in setup and (not isinstance(setup["service_script"], str) or not setup["service_script"].endswith(".sh")):
+        raise ValueError("setup.service_script must be a .sh file.")
     if not setup["config_path"].startswith("config/") or setup["config_path"] == setup["config_template"]:
         raise ValueError("Private config must be separate from its template and beneath config/.")
     for key in ("token_placeholder", "database_placeholder"):
@@ -142,8 +146,9 @@ def validate(manifest):
     relative(install["config_path"])
     if not install["config_path"].endswith(".json"):
         raise ValueError("The game-directory profile pairs a private Kagrenac JSON client config.")
-    for field in ("config_template", "config_path", "migrate_script"):
-        relative(manifest["setup"][field])
+    for field in ("config_template", "config_path", "migrate_script", "service_script"):
+        if field in manifest["setup"]:
+            relative(manifest["setup"][field])
     return manifest
 
 
@@ -228,6 +233,8 @@ def package(args):
     server = pick(spec, server_files, manifest["setup"]["config_path"])
     server["dwemer-mod.json"] = raw
     required = [manifest["health_path"], manifest["setup"]["config_template"], manifest["setup"]["migrate_script"]]
+    if "service_script" in manifest["setup"]:
+        required.append(manifest["setup"]["service_script"])
     required += list(manifest.get("assets", {}).values())
     for path in required:
         if path not in server:
