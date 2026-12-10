@@ -50,8 +50,8 @@ those are source only. Core's web protection must be present before source is in
 
 Check HTTP **403** for private config, `.git/` and every source folder on every listener.
 A 404, redirect or empty 200 is not that check. Never build or pair inside a web root.
-See [web protection](SETUP.md#1-install-the-server-inside-dwemerdistro) and
-[private data](SECURITY.md).
+See [web protection](SETUP.md#1-install-the-server-inside-dwemerdistro). Treat database
+exports, backups and logs as private: they hold player text and game context.
 
 ## Feature and status checklist
 
@@ -149,7 +149,7 @@ Endpoints are top-level PHP files. `lib/turn.php` coordinates domain services in
 Deploy uses committed HEAD. `update.sh` backs up, refuses dirty/diverged checkouts and
 fast-forwards from the install's upstream. A generated project is independent; future
 template changes are reviewed and adapted deliberately. Neither route resets local work.
-See [SETUP.md](SETUP.md#6-back-up-and-update) and [contribution hygiene](CONTRIBUTING.md).
+See [SETUP.md](SETUP.md#6-back-up-and-update).
 
 ## Launcher install and multiple copies
 
@@ -162,8 +162,7 @@ named root and database. See [LAUNCHER_CUSTOM_MOD.md](LAUNCHER_CUSTOM_MOD.md).
 Ship reviewed source and intended plugin artifacts. Exclude credentials, paired configs,
 logs, databases, backups, memory exports and voice samples unless explicitly intended and
 safe to distribute. Keep licences and third-party notices; replace template branding with
-your own. See [MAKE_IT_YOURS.md](MAKE_IT_YOURS.md), [CONTRIBUTING.md](CONTRIBUTING.md) and
-[SECURITY.md](SECURITY.md).
+your own. See [MAKE_IT_YOURS.md](MAKE_IT_YOURS.md).
 
 ## Porting to a real engine
 

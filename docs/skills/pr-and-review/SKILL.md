@@ -5,8 +5,8 @@ description: Commit, review and open a pull request for a mod change. Use before
 
 # Pull requests and review
 
-[CONTRIBUTING.md](../../../CONTRIBUTING.md) has the validation and description rules. This is
-the order to follow.
+This is the order to follow. How to check a change is in the
+[test-a-change](../test-a-change/SKILL.md) skill.
 
 ## Before you build
 
