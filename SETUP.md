@@ -133,8 +133,7 @@ Open a DwemerDistro WSL shell as the `dwemer` user, for example from Windows:
 wsl -d DwemerAI4Skyrim3 -u dwemer
 ```
 
-Clone the repository into the custom mods folder of Apache's web root (add `-b dev` for the
-development branch). The folder name stays `KagrenacServer`; that is the server's route. The
+Clone the repository into the custom mods folder of Apache's web root. The folder name stays `KagrenacServer`; that is the server's route. The
 first command creates the empty install folder, owned by `dwemer`:
 
 ```bash
