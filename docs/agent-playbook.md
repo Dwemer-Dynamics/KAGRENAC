@@ -6,7 +6,9 @@ Do not ask the user to fill another authorization form or repeat decisions.
 
 ## Build sequence
 
-1. **Qualify the loop.** Fill Gameplay design and the integration plan from the conversation.
+1. **Qualify the loop (PROJECT.md stage 2, Integration plan).** Fill Gameplay design and the
+   integration plan from the conversation. Record engine facts in `ports/<engine>/ENGINE_PACK.md`,
+   a copy of the [engine evidence record](engine-packs/ENGINE_PACK.md).
    Inspect the installed game and exact loader/build. Cite real hooks for identity, current
    context, UI/input, transport, audio, actions and normal loading. Resolve unknowns with
    bounded probes. Use [Engine planning](ENGINE_PLANNING.md), not guessed API names.
@@ -33,8 +35,8 @@ Do not ask the user to fill another authorization form or repeat decisions.
    connection using [startup acceptance](ENGINE_PLANNING.md#installed-startup-acceptance).
    Do not add a per-session terminal command disguised by a shortcut.
 7. **Hand off the playable slice.** Give the exact normal/offline launch route and a short
-   in-game sequence. Record each evidence level separately in PROJECT.md and the
-   [engine pack](engine-packs/ENGINE_PACK.md). The human checks targeting, controls, shown
+   in-game sequence. Record each evidence level separately in PROJECT.md and
+   `ports/<engine>/ENGINE_PACK.md`. The human checks targeting, controls, shown
    reply, heard voice and each requested action. Continue safe independent work around
    unresolved human gates; never claim those gates passed from logs.
 

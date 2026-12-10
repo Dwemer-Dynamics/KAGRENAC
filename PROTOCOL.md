@@ -4,8 +4,10 @@ The game (client) talks to the server over plain HTTP with JSON. This file is th
 contract between KagrenacClient (`client/`) and KagrenacServer (the repository root); it is
 the only copy, shared by both components.
 
-- Base URL, default for a manual DwemerDistro install: `http://127.0.0.1:19000/custom-mods/KagrenacServer`
-  (a launcher install uses `http://127.0.0.1:19000/custom-mods/example-server`)
+- Base URL for a new project made with `project.ps1 new`: `http://127.0.0.1:19000/<Name>Server`
+  (for example `http://127.0.0.1:19000/MyModServer`). The template's manual install uses
+  `http://127.0.0.1:19000/custom-mods/KagrenacServer`; a legacy launcher install uses
+  `http://127.0.0.1:19000/custom-mods/example-server`.
 - Every request except `health.php` needs `Authorization: Bearer <token>`.
   The token is in the server's `config/config.php`.
 - Every JSON request and reply has `"protocol": 1`. The server refuses other versions.

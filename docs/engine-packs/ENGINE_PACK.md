@@ -1,7 +1,8 @@
 # Engine pack (generic evidence template)
 
-Copy this file to `docs/engine-packs/<your-engine>.md` in your project and fill it in during
-recon (stage 1 of [agent-playbook.md](../agent-playbook.md)). It records evidence. It is not a
+Copy this file to `ports/<engine>/ENGINE_PACK.md` in your project and fill it in during
+stage 2, Integration plan, of [PROJECT.md](../../PROJECT.md) (step 1 of
+[agent-playbook.md](../agent-playbook.md)). It records evidence. It is not a
 workflow or a second checklist. The acceptance checklist is
 [START_HERE, Porting to a real engine](../../START_HERE.md#porting-to-a-real-engine),
 and the "Checklist" column below names its items by keyword. Rows marked "recon" are facts

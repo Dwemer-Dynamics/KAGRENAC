@@ -16,6 +16,26 @@ New project? Use [the guided setup](docs/getting-started.md) and keep its curren
 | How do I add a feature? | [Port recipes](docs/feature-recipes/PORT_RECIPES.md), [worked action](WAVE_ACTION.md) |
 | How does the dashboard work? | [UI_GUIDE.md](UI_GUIDE.md) |
 
+## Words used here
+
+- **Qualify:** show, with cited sources or a test on the installed game build, that a mechanism really works before you rely on it.
+- **Pair, pairing:** `project.ps1 pair` writes the game client's private config (server URL, token, session) so it can reach its server.
+- **DwemerDistro:** the Linux distro that runs the local server (Apache, PHP, PostgreSQL) and optional AI services on Windows.
+- **Core (DwemerDistro Core):** the distro's shared tools, such as `ddistro_custom_mod`, that install, protect, back up and update mods. **Update Distro** refreshes it.
+- **WSL:** Windows Subsystem for Linux, the Windows feature DwemerDistro runs in.
+- **Mock mode:** the server's built-in fake LLM provider (`-LlmProvider mock`). Replies are predictable; no key and no cost.
+- **Allowlist:** the list of action names that may run. The server and the client each keep one; any other name is refused.
+- **Baseline:** two meanings. In NPC selection, the fallback NPC `decision.php` returns when nothing better is chosen. In version reports, the template feature-set label, such as `baseline-1`.
+- **Generation:** the server's marker for the current reply in a session. A reply from an older generation is stale and is dropped.
+- **Fixture:** fixed test data or a simulated game or server used for repeatable checks. Fixture results are not in-game proof.
+- **Seam:** an existing code boundary where a port plugs in its own code, such as `GameAdapter` or `TurnRuntime`.
+- **Bounded probe:** a small test with a clear stop point that answers one unknown about the game.
+- **Doctor:** `project.ps1 doctor`, a read-only check of tools, distro, server and exposure. It is not a readiness test.
+- **Web root:** the folder Apache serves over HTTP (`/var/www/html` in the distro). Any file inside it can be requested by URL.
+- **Listener:** an Apache address and port that serves the web root. In gameplay design, an NPC who can hear a line.
+- **HTTP 403:** the "Forbidden" status. Protected paths must return it; a 404, redirect or empty 200 does not prove protection.
+- **Build record:** the data-only `build.json` and `runtime.json` files a port build writes; `configure -Build` and `pair` read them ([format](docs/PORT_BUILD_RECORDS.md)).
+
 ## Before you start
 
 Check [requirements and current compatibility](docs/getting-started.md#before-you-start).

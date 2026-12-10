@@ -7,7 +7,8 @@ removal. The console steps are developer checks, not prerequisites for a game po
 
 ## What this is, and what it is not
 
-- **KagrenacServer** is a small PHP 8.2 + PostgreSQL server. It gives an NPC a reply (mock or
+- **KagrenacServer** is a small PHP + PostgreSQL server (the code targets PHP 8.2; the distro
+  may run any patched 8.2-8.5). It gives an NPC a reply (mock or
   a real LLM) and allowlisted action requests. Both sides validate actions; the game must
   supply the handler and observe its outcome.
 - **KagrenacClient** is a Windows console program that plays a fake game. It shows the
@@ -28,7 +29,7 @@ removal. The console steps are developer checks, not prerequisites for a game po
 
 | Where | What |
 |---|---|
-| Windows | DwemerDistro installed and started (it provides WSL, Apache with the shared custom mods port 19000, PostgreSQL, PHP 8.2 at 8.2.35 or later: [patched PHP](#before-you-install-patched-php)). |
+| Windows | DwemerDistro installed and started (it provides WSL, Apache with the shared custom mods port 19000, PostgreSQL and PHP. The code targets PHP 8.2; the distro may run any patched 8.2-8.5: [patched PHP](#before-you-install-patched-php)). |
 | C++ client/ports only | Visual Studio 2022 with "Desktop development with C++" (MSVC, CMake). Script/managed ports use their qualified engine tools. |
 | Optional | An OpenAI-compatible LLM endpoint (cloud or local). Not needed for the mock. |
 | Optional | For voice, start with DwemerDistro PocketTTS (text-to-speech, audio.cpp, port 8086) and Parakeet (speech-to-text, port 8022); faster-whisper (port 9876) is an alternative. |
@@ -37,9 +38,12 @@ removal. The console steps are developer checks, not prerequisites for a game po
 |---|---|
 | Kagrenac (server at the root, client in `client/`) | <https://github.com/Dwemer-Dynamics/Kagrenac> |
 
-It offers `main` (default, the stable baseline) and `dev` (development). For your own
-project, create your own repository with GitHub's **Use this template** (or a fork) and
-clone that instead ([MAKE_IT_YOURS.md](MAKE_IT_YOURS.md)).
+Use `main` (default, the stable baseline); there is no `dev` branch. For your own mod,
+clone it and run [`project.ps1 new`](docs/getting-started.md#new-project): it makes a
+separate copy with its own Git repository and no remote. Create an empty GitHub repository
+and push that copy.
+Use GitHub's **Use this template** only to keep your own copy of the template itself
+([MAKE_IT_YOURS.md](MAKE_IT_YOURS.md)).
 
 ### Two copies, two jobs
 
