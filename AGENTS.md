@@ -40,6 +40,29 @@ Follow both when a change touches both.
    wording changes; record new checks as acceptance items. The user launches games; never
    copy or delete their saves.
 
+## Task skills
+
+Before one of these tasks, read its short skill in `docs/skills/`. Each one adds a checklist
+to the rules here and links to the full guide. Skills are plain Markdown for any coding
+agent; their `name`/`description` front matter follows the open `SKILL.md` format, so tools
+that load skill folders can use `docs/skills/` directly.
+
+| Task | Skill |
+|---|---|
+| Write or review any code | [code-style](docs/skills/code-style/SKILL.md) |
+| Write PHP, C/C++, C#, Python or game-script code; file sizes | [languages](docs/skills/languages/SKILL.md) |
+| Add an NPC action | [add-action](docs/skills/add-action/SKILL.md) |
+| Design tables, keys, constraints and indexes | [database-design](docs/skills/database-design/SKILL.md) |
+| Add or change a migration | [add-migration](docs/skills/add-migration/SKILL.md) |
+| Add runtime files, scripts, locks or sudo; fix permission errors | [runtime-permissions](docs/skills/runtime-permissions/SKILL.md) |
+| Add sockets, streaming or calls into the game | [realtime-and-streaming](docs/skills/realtime-and-streaming/SKILL.md) |
+| Touch a turn, page, query, polling or worker; fix slowness | [performance](docs/skills/performance/SKILL.md) |
+| Add or change a dashboard page | [add-dashboard-page](docs/skills/add-dashboard-page/SKILL.md) |
+| Deploy, configure or pair | [deploy-and-pair](docs/skills/deploy-and-pair/SKILL.md) |
+| Find why a turn, action or voice line failed | [debug-a-turn](docs/skills/debug-a-turn/SKILL.md) |
+| Commit, review or open a pull request | [pr-and-review](docs/skills/pr-and-review/SKILL.md) |
+| Report results | [evidence-report](docs/skills/evidence-report/SKILL.md) |
+
 ## Layout and copies
 
 - For sharing, follow [community publishing](docs/PUBLISHING.md). Keep one authored
