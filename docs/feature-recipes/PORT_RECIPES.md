@@ -9,8 +9,9 @@ Each recipe ends with two lines:
 - **Check now**: what you can run today with the console client and a mock server. It may
   be "none (engine only)". Run it when the stage changed shared client or server code; it
   is never a step the first in-game prototype waits for.
-- **Engine only**: what can be shown only in the game. Record it in
-  [ENGINE_PACK.md](../engine-packs/ENGINE_PACK.md) with the statuses defined there.
+- **Engine only**: what can be shown only in the game. Record it in your copy at
+  `ports/<engine>/ENGINE_PACK.md` (from the [template](../engine-packs/ENGINE_PACK.md)) with
+  the statuses defined there.
 
 The rules for threads, stale replies and actions are in [AGENTS.md](../../AGENTS.md), [client/AGENTS.md](../../client/AGENTS.md) and
 [START_HERE, Cancellation and stale replies](../../START_HERE.md#10-cancellation-and-stale-replies).

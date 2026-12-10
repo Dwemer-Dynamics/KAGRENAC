@@ -6,8 +6,24 @@ check the result in game. There is no form to complete first.
 
 ## Before you start
 
-You need Windows, Git, a coding agent and the selected game's mod tools. The C++ console
-and native C++ ports need Visual Studio C++ tools; do not require them for every script port.
+You need Windows, a coding agent and the selected game's mod tools. Set up the rest in this
+order; run each check in PowerShell:
+
+1. **Git**, with your name and email set for commits. Check: `git --version`,
+   `git config --global user.name` and `git config --global user.email` each print a value.
+2. **A GitHub account** to keep your mod online. The GitHub CLI (`gh`) is needed only to
+   [publish a release](PUBLISHING.md#publish-after-approval). Check: `gh auth status`.
+3. **Visual Studio 2022 with "Desktop development with C++"** (MSVC and CMake), only for the
+   C++ console and native C++ ports; do not require it for every script port. Check:
+   `& "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property displayName`
+   prints a name.
+4. **WSL and DwemerDistro**, updated with **Update Distro** (see Core compatibility below).
+   Check: `wsl -l -q` lists the distro.
+5. **Python**, only for author tools: 3.9 or later for
+   [content authoring](CONTENT_AUTHORING.md), 3.11 or later to
+   [package and publish](PUBLISHING.md#build-and-review). Players never need it.
+   Check: `py -3 --version`.
+
 Use the one DwemerDistro the user names. If several are installed, ask which one. Never
 reinstall or replace an existing distro as a setup step.
 
@@ -28,15 +44,21 @@ If the switches are still missing, inspect the failed updater step and stop depl
 do not weaken the preflight or patch shared tools silently. The [manual route](../SETUP.md)
 is separate and still requires its own web-protection and patched-PHP checks.
 
-Doctor is diagnostic, not a readiness test. It does not start a stopped distro. A missing
-service you did not select, such as local port 1234 when using OpenRouter, blocks nothing.
+Doctor is diagnostic, not a readiness test. It does not start a stopped distro. Read each
+WARN against what you chose:
+
+- A WARN about something your mod needs (Core, the server, the provider or voice you picked)
+  needs action before you rely on that part.
+- A WARN about an optional service you did not choose, such as local port 1234 when using
+  OpenRouter, can be ignored.
 
 ## The route
 
-1. **Download and brief.** Clone KAGRENAC or use GitHub's **Use this template**, open your
-   agent and use the [first prompt](../README.md#first-prompt-for-your-coding-agent). Reuse
-   the conversation; ask only for the missing game, starting feature and mod name. From a
-   template checkout, [create the independent mod](#new-project) and work there thereafter.
+1. **Download and brief.** Clone KAGRENAC, open your agent and use the
+   [first prompt](../README.md#first-prompt-for-your-coding-agent). Reuse the conversation;
+   ask only for the missing game, starting feature and mod name. From the template clone,
+   [create the independent mod](#new-project) and work there thereafter. That copy is your
+   mod's repository; to keep it on GitHub, create an empty repository and push the copy.
 2. **Design the gameplay.** Fill PROJECT.md's Gameplay design with the experience the
    player will see and hear. Use [Gameplay design](GAMEPLAY_DESIGN.md) for meaningful
    triggers, participants, decisions, memory and outcomes. Free typed in-game chat is the
@@ -137,6 +159,11 @@ powershell -ExecutionPolicy Bypass -File scripts\project.ps1 doctor -WslDistro <
 powershell -ExecutionPolicy Bypass -File scripts\project.ps1 deploy -WslDistro <distro>
 ```
 
+The copy has no remote. To keep it on GitHub, create an empty repository (no README,
+licence or `.gitignore`), then `git remote add origin <url>` and `git push -u origin main`.
+GitHub's **Use this template** is not needed: it copies the template itself, and you would
+still run `new` from it.
+
 ### Card identity and local preview
 
 The launcher and the Dwemer Dashboard show each installed mod as a card over the optional
@@ -214,7 +241,10 @@ OpenRouter `google/gemma-4-31b-it`; supported bounded decisions use `typesafe/je
 JEV's shipped endpoint selects an answering NPC, not arbitrary actions. See
 [CONNECTORS.md](../CONNECTORS.md) for configuration and contracts.
 
-After setting the key privately on **API keys** with OpenRouter selected, an agent can use:
+Set the key privately on the dashboard's **API keys** page, under **Configuration**. For a
+new project it is at `http://127.0.0.1:19000/<Name>Server/ui/api_keys.php`, for example
+`http://127.0.0.1:19000/MyModServer/ui/api_keys.php` (see [Server folder](#server-folder)).
+After setting the key with OpenRouter selected, an agent can use:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\project.ps1 configure -WslDistro <distro> `

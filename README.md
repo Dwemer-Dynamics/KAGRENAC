@@ -11,11 +11,12 @@ prove the game's integration, then add dialogue, voice and supported actions.
 
 ## Get started
 
-1. Clone this repository on Windows, or use GitHub's **Use this template**.
+1. Clone this repository on Windows.
 2. Open your coding agent in the checkout and paste the prompt below.
-3. Follow [the guided setup](docs/getting-started.md). The agent runs the commands and
-   records progress in [PROJECT.md](PROJECT.md); you supply private credentials and test
-   the result in your game.
+3. Follow [the guided setup](docs/getting-started.md). The agent runs `project.ps1 new`,
+   which makes your mod its own separate copy, and records progress in
+   [PROJECT.md](PROJECT.md); you supply private credentials and test the result in your game.
+4. To keep the mod on GitHub, create an empty repository and push that copy to it.
 
 ### First prompt for your coding agent
 
@@ -28,11 +29,16 @@ add voice if requested and speech input only if requested. Run the setup, implem
 review the actual changes, and fix findings. Keep keys out of chat and preserve existing work.
 ```
 
+New words such as *qualify*, *pair* or *Core* are explained in
+[Words used here](START_HERE.md#words-used-here).
+
 ## Requirements
 
 - Windows with Git and a coding agent of your choice. No separate coding model is required.
-- [DwemerDistro](https://dwemerdynamics.com/custom-mods/installation.html#InstallDistro) for the local PHP 8.2 and
-  PostgreSQL server, with a **compatible Core** (see below). If it is missing, your agent
+  The full ordered list, with a check for each, is in
+  [Before you start](docs/getting-started.md#before-you-start).
+- [DwemerDistro](https://dwemerdynamics.com/custom-mods/installation.html#InstallDistro) for the local PHP and
+  PostgreSQL server (the code targets PHP 8.2; the distro may run any patched 8.2-8.5), with a **compatible Core** (see below). If it is missing, your agent
   can help you install it, but downloads nothing unless you ask; you can keep planning
   meanwhile ([details](docs/getting-started.md#before-you-start)).
 - The game's own mod tools or a qualified loader for its exact build. C++ ports and the
