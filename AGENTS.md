@@ -63,6 +63,7 @@ In [PROJECT.md](PROJECT.md) stage order.
 | 7. Expand | Import reviewed NPC bios and world facts | [add-npc-content](docs/skills/add-npc-content/SKILL.md) |
 | 7. Expand | Log or react to a game event | [add-game-event](docs/skills/add-game-event/SKILL.md) |
 | 7. Expand | Add a background service in DwemerDistro (only when asked) | [background-services](docs/skills/background-services/SKILL.md) |
+| After 7 | Write patch notes and pick the release version | [write-patch-notes](docs/skills/write-patch-notes/SKILL.md) |
 | After 7 | Package and publish a release for players | [publish-release](docs/skills/publish-release/SKILL.md) |
 | Any | Back up, restore or remove an install | [backup-restore-remove](docs/skills/backup-restore-remove/SKILL.md) |
 | Any | Take changes from the template | [update-from-template](docs/skills/update-from-template/SKILL.md) |
@@ -82,6 +83,7 @@ In [PROJECT.md](PROJECT.md) stage order.
 | Touch a turn, page, query, polling or worker; fix slowness | [performance](docs/skills/performance/SKILL.md) |
 | Add or change a dashboard page | [add-dashboard-page](docs/skills/add-dashboard-page/SKILL.md) |
 | Find why a turn, action or voice line failed | [debug-a-turn](docs/skills/debug-a-turn/SKILL.md) |
+| Test a change, safely, from static checks to the game | [test-a-change](docs/skills/test-a-change/SKILL.md) |
 | Commit, review or open a pull request | [pr-and-review](docs/skills/pr-and-review/SKILL.md) |
 
 ## Layout and copies

@@ -17,6 +17,8 @@ this release.
   tool refuses a private repository and never changes its visibility.
 - A qualified client build in a folder outside the repository.
 - Run **Update Distro**; players need a launcher with the community browser.
+- Patch notes and the version are written and approved by the user. See
+  [write-patch-notes](../write-patch-notes/SKILL.md).
 
 ## Steps
 

@@ -1,0 +1,70 @@
+# Checks every pull request and every push to main: PHP lint, shell syntax, migrations run
+# twice against a throwaway PostgreSQL, the mock smoke checks (including cancellation), and
+# the Windows client build for x64 and x86. No secrets, no real providers, nothing deployed.
+# PHP's built-in server has no Apache deny rules, so web protection is checked on a real
+# install (project.ps1 deploy and doctor), not here.
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: dwemer
+          POSTGRES_PASSWORD: dwemer
+          POSTGRES_DB: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U dwemer"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+          extensions: pgsql
+          coverage: none
+      - name: PHP lint
+        run: for f in *.php lib/*.php scripts/*.php config/*.php ui/*.php ui/*/*.php; do php -l "$f" > /dev/null || exit 1; done
+      - name: Shell syntax
+        run: for f in scripts/*.sh; do bash -n "$f" || exit 1; done
+      - name: Throwaway config and database
+        run: |
+          sed "s/CHANGE_ME_TOKEN/ci-token-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/" config/config.example.php > config/config.php
+          db=$(php -r '$c = require "config/config.php"; echo $c["database"]["name"];')
+          PGPASSWORD=dwemer createdb -h 127.0.0.1 -U dwemer "$db"
+      - name: Migrations run twice
+        run: |
+          php scripts/migrate.php
+          php scripts/migrate.php | tee second-run.log
+          if grep -q '^applied:' second-run.log; then echo "The second run applied migrations again."; exit 1; fi
+      - name: Mock smoke checks
+        run: |
+          php -S 127.0.0.1:8080 -t . > php-server.log 2>&1 &
+          for i in $(seq 1 20); do curl -fsS -o /dev/null http://127.0.0.1:8080/health.php && break; sleep 0.5; done
+          SMOKE_SKIP_WEB_PROTECTION=1 bash scripts/smoke.sh http://127.0.0.1:8080
+      - name: Cancellation smoke checks
+        run: |
+          sed -i "s/'mock_delay_seconds' => 0/'mock_delay_seconds' => 2/" config/config.php
+          SMOKE_STALE=1 SMOKE_SKIP_WEB_PROTECTION=1 bash scripts/smoke.sh http://127.0.0.1:8080
+      - name: Server log on failure
+        if: failure()
+        run: cat php-server.log || true
+
+  client:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build x64 and x86
+        shell: pwsh
+        run: powershell -ExecutionPolicy Bypass -File client/scripts/build.ps1 -BuildRoot "$env:RUNNER_TEMP\client-build"

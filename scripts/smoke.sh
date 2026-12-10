@@ -1,14 +1,20 @@
 #!/usr/bin/env bash
 # Quick endpoint checks against a running server that uses the mock LLM.
 # Usage: bash scripts/smoke.sh [base_url]
-#   base_url defaults to http://127.0.0.1:19000/custom-mods/KagrenacServer
+#   base_url defaults to http://127.0.0.1:19000/<server_folder> when dwemer-mod.json sets
+#   server_folder (a mod made with 'project.ps1 new'), else to the manual install at
+#   http://127.0.0.1:19000/custom-mods/KagrenacServer
 #   Run as a user that can read the config (for example dwemer).
 #   SMOKE_STALE=1 also tests cancellation; needs llm.mock_delay_seconds >= 2.
+#   SMOKE_SKIP_WEB_PROTECTION=1 skips the "config not served" check, for a server without
+#   Apache's deny rules (PHP's built-in server in CI). Never set it for a real install.
 set -uo pipefail
 
 APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CONFIG="${EXAMPLE_AI_CONFIG:-$APP_DIR/config/config.php}"
-BASE="${1:-http://127.0.0.1:19000/custom-mods/KagrenacServer}"
+SERVER_FOLDER="$(php -r '$m = json_decode((string) @file_get_contents($argv[1]), true); $f = is_array($m) ? ($m["server_folder"] ?? "") : ""; echo preg_match("/^[A-Za-z0-9]+Server$/", $f) ? $f : "";' "$APP_DIR/dwemer-mod.json")"
+DEFAULT_BASE="http://127.0.0.1:19000/${SERVER_FOLDER:-custom-mods/KagrenacServer}"
+BASE="${1:-$DEFAULT_BASE}"
 TOKEN="$(php -r '$c = require $argv[1]; echo $c["token"];' "$CONFIG")"
 FOLLOW_ALLOWED="$(php -r '$c = require $argv[1]; echo in_array("follow_player", $c["allowed_actions"] ?? ["follow_player"], true) ? "1" : "0";' "$CONFIG")"
 REJECTED_ACTION="$(php -r '$c = require $argv[1]; $i = 0; do { $name = "smoke_unknown_" . $i++; } while (in_array($name, $c["allowed_actions"] ?? ["follow_player"], true)); echo $name;' "$CONFIG")"
@@ -120,7 +126,10 @@ header_has "listen echoes request id" "x-request-id: stt-$RUN" "$(curl -sS -m 30
 expect "health lists trace" 200 '"trace"' "$(curl -sS -m 10 -w '\n%{http_code}' "$BASE/health.php")"
 
 config_status="$(curl -sS -m 10 -o /dev/null -w '%{http_code}' "$BASE/config/config.php")"
-if [ "$config_status" = "403" ]; then
+if [ "${SMOKE_SKIP_WEB_PROTECTION:-0}" = "1" ]; then
+    # Only for a server with no Apache deny rules, such as PHP's built-in server in CI.
+    echo "SKIP config not served (SMOKE_SKIP_WEB_PROTECTION=1; check it on a real install)"
+elif [ "$config_status" = "403" ]; then
     echo "PASS config not served"
 else
     echo "FAIL config not served: wanted HTTP 403, got $config_status (body discarded)."
