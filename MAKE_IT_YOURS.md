@@ -23,7 +23,7 @@ template as an extra remote and merge reviewed updates on a working branch.
 | NPC bios and knowledge | Dashboard **NPC bios** page (saved); sample rows in `scripts/seed_example.php`; bulk import of reviewed sources: [content authoring](docs/CONTENT_AUTHORING.md); retrieval limits in `lib/knowledge.php` |
 | Session checkpoints | `scripts/checkpoint.php`; match checkpoints to your game saves by the client's `session_id` (SETUP.md section 6) |
 | NPC/player/context | `client/src/console_game.h`: `readContext()`; use stable engine NPC IDs when porting |
-| Real game integration | `client/src/game_adapter.h` plus your implementation (record engine facts under `docs/engine-packs/`, port notes under `ports/<engine>/`); call it only on the game thread |
+| Real game integration | `client/src/game_adapter.h` plus your implementation (record engine facts in `ports/<engine>/ENGINE_PACK.md` from the [template](docs/engine-packs/ENGINE_PACK.md), port notes under `ports/<engine>/`); call it only on the game thread |
 | Model behavior | Server `lib/llm.php`: `openai_reply()` system prompt; `mock_reply()` for predictable tests |
 | Safe actions | Both allowlists, explicit adapter/handler, `PROTOCOL.md`; see [WAVE_ACTION.md](WAVE_ACTION.md) |
 | Private endpoints/keys | Server `config/config.php`, client `config.json` (next to the built exe, outside the repository); never shipped defaults or documentation |
