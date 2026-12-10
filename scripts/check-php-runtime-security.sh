@@ -6,7 +6,10 @@
 # against dpkg's checksums, from an installed package and with an embedded PHP version that are
 # both at or above the patched floor of a supported branch, and no running Apache, PHP-FPM or PHP
 # process still uses a PHP binary or extension that a package update replaced or that could not be
-# verified. Unknown or custom paths are refused, never assumed safe. It installs, restarts and
+# verified. A running process may also use another product's self-built PHP outside dpkg when that
+# binary and every parent folder are root-owned and not writable by others and the PHP version
+# embedded in it is a patched release of a supported branch. Unknown or custom paths that fail
+# that are refused, never assumed safe. It installs, restarts and
 # changes nothing, and prints only versions and paths (never phpinfo, command lines, configuration
 # or credentials), one [OK]/[INFO]/[WARN]/[FAIL] line each.
 # Usage: bash check-php-runtime-security.sh   (run as root so running processes can be checked)
@@ -130,7 +133,32 @@ php_security_verify_binary() {
     checked+=("${package} ${version} (PHP ${embedded})")
 }
 
-# Verifies a PHP binary a running process uses, by its packaged path. Anything else is unknown.
+# Verifies a self-built PHP binary outside dpkg that a running process uses, such as another
+# product's own runtime: no package owns it, it and every parent folder are root-owned and not
+# writable by others, and the PHP version embedded in it is a patched release of a supported
+# branch. The binary is read, never run. Results go to the caller's 'verified' and 'checked'.
+php_security_verify_unpackaged() {
+    local path=$1 embedded
+    [[ -n ${verified[${path}]:-} ]] && { [[ ${verified[${path}]} == ok ]]; return; }
+    verified[${path}]=bad
+    if [[ $(readlink -f -- "${path}" 2>/dev/null) != "${path}" ]] || dpkg-query -S -- "${path}" >/dev/null 2>&1 \
+        || ! php_security_trusted_root_file "${path}"; then
+        return 1
+    fi
+    embedded=$(LC_ALL=C grep -aoE 'X-Powered-By: PHP/[0-9]+\.[0-9]+\.[0-9]+[0-9A-Za-z.+~-]*' -- "${path}" | sort -u) \
+        || embedded=''
+    embedded=${embedded//X-Powered-By: PHP\//}
+    if [[ ! ${embedded} =~ ^[^[:space:]]+$ ]] || ! php_security_version_patched "${embedded}"; then
+        problems+=("${path} is a self-built PHP that embeds PHP ${embedded:-(none found)}, not a patched release")
+        verified[${path}]=reported
+        return 1
+    fi
+    verified[${path}]=ok
+    checked+=("self-built ${path} (PHP ${embedded})")
+}
+
+# Verifies a PHP binary a running process uses, by its packaged path, or as a trusted self-built
+# runtime. Anything else is unknown.
 php_security_verify_mapped() {
     local path=$1 module_re="^${php_security_module_dir}/libphp([0-9]+\.[0-9]+)\.so$"
     if [[ ${path} =~ ${module_re} ]]; then
@@ -139,8 +167,10 @@ php_security_verify_mapped() {
         php_security_verify_binary "${path}" "php${BASH_REMATCH[1]}-fpm" "${BASH_REMATCH[1]}"
     elif [[ ${path} =~ ^${php_security_bin_dir}/php([0-9]+\.[0-9]+)$ ]]; then
         php_security_verify_binary "${path}" "php${BASH_REMATCH[1]}-cli" "${BASH_REMATCH[1]}"
-    else
-        problems+=("a running process uses ${path}, which is not a distro PHP binary that can be verified")
+    elif ! php_security_verify_unpackaged "${path}"; then
+        # An unpatched self-built version was already reported; otherwise the binary is unknown.
+        [[ ${verified[${path}]} == reported ]] \
+            || problems+=("a running process uses ${path}, which is neither a distro PHP binary nor a root-owned patched self-built PHP")
         return 1
     fi
 }

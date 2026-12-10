@@ -98,9 +98,12 @@ enabled (`libapache2-mod-php8.2` on DwemerDistro, or a `phpX.Y-fpm`) are at or a
 (CVE-2026-109618/109619) patched floor of a supported branch: 8.2.35, 8.3.36, 8.4.27 or 8.5.12.
 Each must be the distro's packaged binary (`/usr/bin/phpX.Y` behind `/usr/bin/php` and `php` on
 `PATH`, `/usr/lib/apache2/modules/libphpX.Y.so`, `/usr/sbin/php-fpmX.Y`), match dpkg's checksums and
-embed a patched PHP version. Older releases, pre-releases, other branches, custom or unknown PHP
-paths, and an Apache, PHP-FPM or PHP process still using a replaced or unverifiable PHP binary or
-extension are refused. The check prints versions and paths only.
+embed a patched PHP version. A running PHP process may also use another product's self-built
+PHP (for example under `/opt`) when no package owns it, the binary and every folder above it are
+root-owned and not writable by others, and it embeds a patched version of a supported branch.
+Older releases, pre-releases, other branches, other custom or unknown PHP paths, and an Apache,
+PHP-FPM or PHP process still using a replaced or unverifiable PHP binary or extension are refused.
+The check prints versions and paths only.
 
 These scripts never install packages or change the distro. If the check fails, update the shared
 distro's PHP packages: run **Update Distro** from the DwemerDistro launcher, or inside the distro
