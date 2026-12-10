@@ -7,7 +7,8 @@ description: Test a change from the cheapest check to the real game, safely, inc
 
 Climb this ladder from the top. Stop at the level that proves what you claim, and report
 each level with the [evidence-report](../evidence-report/SKILL.md) skill. Use existing checks
-first; do not add new test files unless the user asks.
+first; do not add new test files unless the user asks. Every level keeps to the
+[testing budget](../../../AGENTS.md#testing-budget-and-shared-test-resources).
 
 ## 1. Static checks (Windows, seconds)
 
