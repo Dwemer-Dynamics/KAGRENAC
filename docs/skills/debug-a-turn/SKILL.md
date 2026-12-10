@@ -10,8 +10,8 @@ Find the cause from evidence before changing code. Do not guess and patch.
 ## Steps
 
 1. **Check the services are up.** The server's health URL answers 200. Any worker or voice
-   service it needs is running (`systemctl status <unit>` or its own `/health`) and listening
-   on the expected port. A 503 during start-up is normal; check again after it has started.
+   service it needs is running (`service <name> status` or its own `/health`; the distro has no
+   systemd) and listening on the expected port. A 503 during start-up is normal; check again after it has started.
 2. **Get the request ID.** This template's client prints it on its `Trace:`, `Event` or
    `Decision:` line, and server replies carry it in `request_id` and `X-Request-Id`. If the
    mod has no request IDs, use the timestamp and NPC instead.

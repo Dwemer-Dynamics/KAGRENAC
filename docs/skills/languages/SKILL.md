@@ -36,8 +36,8 @@ rules add to the [code-style](../code-style/SKILL.md) skill.
 
 ## PHP
 
-- Write code that runs on PHP 8.2. The distro runs PHP 8.2 or 8.4 depending on its Debian
-  release, so lint on the runtime you deploy to. This template uses built-in extensions only.
+- Write code that runs on PHP 8.2. The distro may run any patched PHP 8.2 to 8.5 (8.2 on
+  Debian 12, 8.4 on Debian 13), so lint on the runtime you deploy to. This template uses built-in extensions only.
 - If the repository uses `declare(strict_types=1)`, add it to new files. Use explicit
   visibility (prefer `private`), parameter and return types, and the repository's naming
   case.

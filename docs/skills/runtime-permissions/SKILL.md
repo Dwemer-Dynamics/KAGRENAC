@@ -34,6 +34,9 @@ Write down, in the code comment or the pull request:
 - Keep `.git`, private config, source folders and private data out of the web root or denied.
   Confirm a 403 on every listener, not just one.
 - Never write into another mod's or product's folder.
+- The web root `/var/www/html` itself must not be group-writable (`dwemer:www-data 2755`).
+  Core refuses to place a server folder in it otherwise. If it is `2775`, report it to the
+  distro owner; do not change it from a mod.
 
 ## Check
 

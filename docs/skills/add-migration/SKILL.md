@@ -14,9 +14,10 @@ template's rules are in AGENTS.md under [Database](../../../AGENTS.md#stable-bou
   one.
 - Safe to run twice: `CREATE TABLE IF NOT EXISTS`, `ADD COLUMN IF NOT EXISTS`,
   `CREATE INDEX IF NOT EXISTS`.
-- Users switch between offered branches in both directions. Every branch must accept a
-  database migrated by any other: additive changes only, never drop or rename what another
-  branch still reads, and do not fail on unknown tables or columns.
+- If the mod offers several branches, users switch between them in both directions. Every
+  branch must then accept a database migrated by any other: additive changes only, never
+  drop or rename what another branch still reads, and do not fail on unknown tables or
+  columns.
 - Never rewrite values users chose unless the feature needs it and the pull request says so.
   A new column gets a default that keeps today's behaviour.
 - Refuse unexpected existing state with a clear message instead of overwriting it.
@@ -31,7 +32,8 @@ template's rules are in AGENTS.md under [Database](../../../AGENTS.md#stable-bou
 
 ## This template: numbered SQL files
 
-1. Add `sql/NNN_name.sql` with the next number.
+1. Add `sql/NNN_name.sql` with the next number. Check the base branch and open pull requests
+   first; if another change took that number, renumber yours after rebasing.
 2. Do not add transaction statements (`BEGIN;`, `COMMIT;`). `scripts/migrate.php` already
    runs each file in its own transaction. A `BEGIN` inside a function body is fine.
 3. Append the name to `SCHEMA_MIGRATIONS` in `lib/app.php`, in order.

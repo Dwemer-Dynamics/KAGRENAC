@@ -22,6 +22,14 @@ install with `release-install --expect-commit`. Core's `CUSTOM_MODS.md` describe
 - Never adopt, repoint or overwrite another mod's install, database or pairing.
 - Keys go in the dashboard's keys page or in private config, never in chat, commits or logs.
 - Keep action lists empty until conversation works.
+- Install through Core's custom-mod manager, not a hand-made Apache site. A mod installed
+  another way misses Core's shared API keys and its launcher card.
+- Every branch the manifest offers must exist on the remote.
+- Server code must not hard-code its own URL path; it may live at `/<Name>Server/` or
+  `/custom-mods/<id>/`.
+- If a security or permission check refuses (for example the PHP preflight, or a web root
+  that other users can change), stop and report it. Never bypass, disable or work around the
+  check, and never stop another product's service to get past it.
 
 ## Order with project.ps1
 
@@ -31,7 +39,9 @@ install with `release-install --expect-commit`. Core's `CUSTOM_MODS.md` describe
 2. `doctor`: read-only. WARN and SKIP lines still need action; exit 0 does not mean ready.
 3. `check`: PHP, shell and client build checks.
 4. Commit, then `deploy`: installs HEAD, protects the route, checks health and HTTP 403 on
-   private paths.
+   private paths. A refused deploy may already have saved the route protection and a private
+   source cache; it creates no server folder, database or deployment record. Fix the cause
+   and run `deploy` again.
 5. `configure`: provider, voice and server actions. Start with `-LlmProvider mock` and
    `-AllowedActions none`.
 6. `pair`: writes a new private client config. It never overwrites a different pairing.
