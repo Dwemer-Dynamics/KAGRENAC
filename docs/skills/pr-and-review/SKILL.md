@@ -45,7 +45,10 @@ the order to follow.
 - Search the staged diff for keys, tokens, personal paths and debug logging.
 - Write a short commit message that says what changed in plain English.
 - Open the pull request as a draft. Never merge, force-push or publish unless the user asks.
-- In the description: what changed and why, a standards check (rules checked and any
-  justified exceptions), the exact checks that ran, linked pull requests, and what was not
-  tested. See the [evidence-report](../evidence-report/SKILL.md) skill.
+- Fill in the description template GitHub shows (`.github/pull_request_template.md`):
+  summary, change, checks run with their evidence kind, not tested, linked pull requests
+  and size. Add a standards check (rules checked and any justified exceptions). See the
+  [evidence-report](../evidence-report/SKILL.md) skill.
+- Wait for the pull request checks to pass, and read the log of any that fail. See the
+  [test-a-change](../test-a-change/SKILL.md) skill.
 - Review findings are evidence about one change, not new permanent rules.
