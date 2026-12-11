@@ -14,28 +14,39 @@ skill.
 - Start from the last release tag: `git log --oneline <last-tag>..HEAD` and the pull
   requests merged since then.
 - Keep only what a player or server owner can notice: new features, changed behaviour,
-  fixes, new settings, new requirements and known problems.
+  fixes, new settings and new requirements.
 - Leave out internal refactors, test changes and documentation-only changes unless they
   change what the player does.
 
 ## Write them
 
-Group under these headings, and leave out empty ones:
+Write one flat list, with no headings, under a bold title line and `**Changelog:**`:
 
-- **New**
-- **Changed**
-- **Fixed**
-- **Before you update** (new requirements, settings to check, a re-pair, a game version)
-- **Known issues**
+```
+**MYMOD 1.2.0**
+
+**Changelog:**
+- Added Smart Wait. Wait at a location and have the AI roleplay what happens in between.
+- Improved NPC travel between towns.
+- Fixed NPCs forgetting profile edits after loading older saves.
+```
 
 Rules:
 
-- One short, plain sentence per item, describing what the player sees.
-- Say how each item was checked: "tested in game", or "not yet tested in game". Never call
-  something tested in game unless the user confirmed it.
+- One sentence per line. Start with Added, Improved, Fixed, Restored, Reworked or Removed,
+  and end with a full stop.
+- Order: new features, then improvements, then fixes.
+- Group small related changes into one line. Aim for 5 to 20 lines.
+- Describe what the player sees. A backend fix goes in only as the symptom the player had.
+- Add "Disabled by default." when that is true.
+- Credit outside contributors as `@handle` at the end of the line, using only a handle the
+  pull request, commit or user supplied.
+- When players must act (re-pair, new game version, a setting to check), add one
+  `**Before you update:**` line above `**Changelog:**`.
 - No pull request numbers, commit hashes, internal paths, keys or private names.
-- Keep the newest notes at the top of the mod's `CHANGELOG.md` under the version heading,
-  and keep the manifest's `testing.summary` honest; the release text is built from it.
+- Never call something tested in game unless the user confirmed it. Put test evidence in the
+  manifest's `testing.summary`, not in the list; the release text is built from it.
+- Keep the newest notes at the top of the mod's `CHANGELOG.md` under the version heading.
 
 ## Pick the version
 
