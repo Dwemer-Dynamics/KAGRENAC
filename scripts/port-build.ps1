@@ -29,7 +29,7 @@ function Get-GenericPortBuild([string]$dir) {
         $b.build -isnot [string] -or $b.build -cnotmatch '^\d{8}-\d{6}\z' -or (Split-Path -Leaf $full) -cne $b.build) {
         throw "Not a generic port build of this project (schema 2, id, engine and build folder must match); older or malformed records are not supported."
     }
-    $pin = Join-Path $repo "ports\$($b.engine)\game-build.json"
+    $pin = Join-Path $portsRoot "$($b.engine)\game-build.json"
     $game = Read-JsonRecord $pin
     if (-not $game -or $game.sha256 -isnot [string] -or $game.sha256 -cnotmatch '^[0-9a-f]{64}\z' -or
         $b.game_build_sha256 -cne (Get-FileSha256Hex $pin) -or $b.game.sha256 -cne $game.sha256) {

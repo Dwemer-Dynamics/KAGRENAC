@@ -24,9 +24,10 @@ This is the order, with Git in plain words. Check tools first with the
    `-Id`, `-Name` and what is known (`-Game`, `-Feature`, `-Engine`, `-Voice`, `-WslDistro`).
    The destination must be a new folder on a local disk, outside every checkout and web root.
    `new` copies committed template files only, sets the mod's own id, name and
-   `server_folder`, fills PROJECT.md and runs `git init`. It commits nothing.
-3. **Review and commit.** Work in the copy from now on. Read `dwemer-mod.json` and
-   PROJECT.md, then:
+   `server_folder`, fills PROJECT.md and runs `git init`. It commits nothing. The copy has
+   CHIM 4's layout: the server, docs and tools in `server/`, the client and ports in `client/`.
+3. **Review and commit.** Work in the copy from now on. Read `server/dwemer-mod.json` and
+   `server/PROJECT.md`, then:
    `git add -A` and `git commit -m "Start <Name> from KAGRENAC"`.
 4. **Own GitHub repository (when the user wants one).** The user creates an empty repository
    on GitHub, private is fine for now (publishing later needs it public). Then:
