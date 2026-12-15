@@ -86,7 +86,9 @@ The full `game` and `distribution` sections:
 }
 ```
 
-- Server root may be `.` or a directory such as `server/`. No existing files move.
+- Server root may be `.` or a directory such as `server/`. No existing files move. A mod
+  made with `project.ps1 new` keeps its manifest in `server/dwemer-mod.json`, so its server
+  root is `server` and the paths in the manifest are relative to `server/`.
 - Client root is inside the external build directory supplied at package time.
 - Includes/excludes are case-sensitive, relative POSIX paths. `*` and `?` match within
   one component; `**` matches zero or more components. Exclusions win. No negation.

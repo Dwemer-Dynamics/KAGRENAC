@@ -198,10 +198,14 @@ def package(args):
     if run("git", "status", "--porcelain", "--untracked-files=normal", cwd=repo):
         raise ValueError("Commit the reviewed source first; packaging refuses a dirty repository.")
     commit = run("git", "rev-parse", "HEAD", cwd=repo)
-    raw = subprocess.check_output(["git", "show", "HEAD:dwemer-mod.json"], cwd=repo)
+    # A client/server repository keeps the manifest in server/, and Core then needs the server package rooted there.
+    nested = subprocess.run(["git", "cat-file", "-e", "HEAD:dwemer-mod.json"], cwd=repo, capture_output=True).returncode != 0
+    raw = subprocess.check_output(["git", "show", "HEAD:server/dwemer-mod.json" if nested else "HEAD:dwemer-mod.json"], cwd=repo)
     if len(raw) > 16384:
         raise ValueError("dwemer-mod.json exceeds Core's 16 KiB manifest limit.")
     manifest = validate(json.loads(raw))
+    if nested and manifest["distribution"]["server"].get("root", ".").rstrip("/") != "server":
+        raise ValueError("server/dwemer-mod.json needs distribution.server.root \"server\".")
     repository = manifest.get("project_url", "").removesuffix(".git").rstrip("/")
     if not re.fullmatch(r"https://github.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository):
         raise ValueError("Set project_url to this mod's public GitHub repository.")

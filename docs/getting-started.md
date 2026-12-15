@@ -142,7 +142,10 @@ powershell -ExecutionPolicy Bypass -File scripts\project.ps1 new `
 The destination must be new, on a local fixed disk, outside every checkout and web root.
 Only committed HEAD is copied; uncommitted template work is reported and excluded.
 `new` sets the mod's manifest, brief, paths and stage states and runs `git init`; it commits
-nothing. An existing engine reference is a starting plan, not proof. An unknown engine
+nothing. The copy uses CHIM 4's layout: `server/` holds the server, its docs and tools
+(including `server/scripts/project.ps1`), and `client/` holds the client and
+`client/ports/`. Its deploy needs a DwemerDistro Core that installs `server/dwemer-mod.json`
+from a branch; the mod is then served at `http://127.0.0.1:19000/<Name>Server/server/`. An existing engine reference is a starting plan, not proof. An unknown engine
 gets a short PLAN.md starter without invented capabilities. `-InteractionMode` only records
 planning text. Optional brief fields include `-LlmProvider`, `-Voice` and `-ServerFolder`.
 Optional [card identity](#card-identity-and-local-preview) fields are `-Description`,
@@ -155,8 +158,8 @@ Review and commit the copy before deployment. Every later command runs in that c
 Set-Location D:\Mods\MyMod
 git add -A
 git commit -m "Start My Mod from KAGRENAC"
-powershell -ExecutionPolicy Bypass -File scripts\project.ps1 doctor -WslDistro <distro>
-powershell -ExecutionPolicy Bypass -File scripts\project.ps1 deploy -WslDistro <distro>
+powershell -ExecutionPolicy Bypass -File server\scripts\project.ps1 doctor -WslDistro <distro>
+powershell -ExecutionPolicy Bypass -File server\scripts\project.ps1 deploy -WslDistro <distro>
 ```
 
 The copy has no remote. To keep it on GitHub, create an empty repository (no README,

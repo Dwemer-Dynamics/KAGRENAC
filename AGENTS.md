@@ -1,7 +1,8 @@
 # AGENTS.md
 
 Guidance for coding agents working on KAGRENAC AI Mod Maker, or on a project copied from it.
-The repository root is the KagrenacServer component (these rules); `client/` is the
+The folder holding this file is the KagrenacServer component (these rules): the repository
+root in the template, `server/` in a mod made with `project.ps1 new`. `client/` is the
 KagrenacClient component, which adds its own rules in [client/AGENTS.md](client/AGENTS.md).
 Follow both when a change touches both.
 
@@ -93,10 +94,15 @@ In [PROJECT.md](PROJECT.md) stage order.
   Package from committed source and external build output, never private runtime data.
   Publishing requires explicit authorization for that repository and release.
 
-- One source repository per mod by default: server at root, client in `client/` or
-  `ports/<engine>/`. `project.ps1 new` creates an independent committed-source copy outside
-  every checkout/web root and commits nothing. A client/server split is an optional explicit
-  choice; record ownership and build/deploy/pairing first. There is no split-repo CLI switch.
+- One source repository per mod. `project.ps1 new` creates an independent committed-source
+  copy outside every checkout/web root, commits nothing, and lays it out like CHIM 4: the
+  root holds only `README.md`, `.gitattributes` and `.github/`; `server/` holds the server
+  with its docs, tools and these rules; `client/` holds the client and
+  `client/ports/<engine>/`. A client change that needs a new server route lands in the same
+  pull request. Deploying that layout needs a DwemerDistro Core that branch-installs
+  `server/dwemer-mod.json`. The template keeps the server at its root so existing installs
+  keep updating. Separate client and server repositories are an optional explicit choice;
+  record ownership and build/deploy/pairing first.
 - Keep template identities (`example-server`, `example-ai-server`, `example_ai_mod`), protocol
   and legacy routes compatible. New projects get their own manifest id/name/server_folder;
   Core installs at `/var/www/html/<Name>Server`, database `custom_<id>`. Existing paths come

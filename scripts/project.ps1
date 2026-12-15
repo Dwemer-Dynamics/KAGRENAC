@@ -16,7 +16,9 @@
 #           id, name and server_folder in dwemer-mod.json (default: -Name in CamelCase plus
 #           Server, so Core installs it in /var/www/html/<Name>Server; the template's project_url
 #           is left out), record the brief, paths and stage states in its
-#           PROJECT.md (with -Engine, the plan from ports/<engine>/PLAN.md), and run 'git init'
+#           PROJECT.md (with -Engine, the plan from ports/<engine>/PLAN.md), lay the copy out like
+#           CHIM 4 (server/ for the server, its docs and tools; client/ for the client and
+#           client/ports/; Markdown links rewritten to match), and run 'git init'
 #           there. It refuses an existing destination, an id already used by a deploy or build
 #           folder, and any source that is not the template. It commits nothing and never
 #           changes this checkout; review and commit the copy before its first deploy.
@@ -168,6 +170,15 @@ $env:WSL_UTF8 = "1"
 . (Join-Path $PSScriptRoot 'port-build.ps1')
 
 $repo = Split-Path -Parent $PSScriptRoot
+# A mod made by 'new' has CHIM 4's layout: this server in server/, the client (with ports/) in
+# client/. Its install holds the whole repository, so the server is <install>/server, served at
+# <route>/server. The template itself keeps the server at the repository root.
+$split = (Split-Path -Leaf $repo) -ceq "server" -and (Test-Path -LiteralPath (Join-Path (Split-Path -Parent $repo) "client") -PathType Container)
+$projectRoot = $(if ($split) { Split-Path -Parent $repo } else { $repo })
+$clientRoot = Join-Path $projectRoot "client"
+$portsRoot = $(if ($split) { Join-Path $clientRoot "ports" } else { Join-Path $repo "ports" })
+$serverPrefix = $(if ($split) { "server/" } else { "" })
+$serverSub = $(if ($split) { "/server" } else { "" })
 $defaultUrl = "http://127.0.0.1:19000/custom-mods/KagrenacServer"
 $serviceId = "example-ai-server"
 $protectedSite = "/etc/apache2/sites-available/dwemerdistro-custom-mods.conf"
@@ -309,7 +320,7 @@ function Test-SiteProtects([string[]]$lines, [string]$path) {
     $vhost = @($sections | Where-Object { $_.Type -ceq "VirtualHost" -and $null -eq $_.Parent })
     if ($vhost.Count -ne 1) { return $false }
     $locations = @($sections | Where-Object { ($_.Type -ceq "Location" -or $_.Type -ceq "LocationMatch") -and $_.Parent -eq $vhost[0] })
-    foreach ($folder in @(".git", "client", "ports", "docs", "config", "lib", "sql", "scripts")) {
+    foreach ($folder in @(".git", "client", "ports", "docs", "config", "lib", "sql", "scripts") + $(if ($split) { @("server/docs", "server/config", "server/lib", "server/sql", "server/scripts") } else { @() })) {
         if (-not (Test-LastDenies $dirs "$path/$folder")) { return $false }
         if (-not (Test-LastDenies $dirs "$path/$folder/sub")) { return $false }
         foreach ($url in @("/$rel/$folder", "/$rel/$folder/", "/$rel/$folder/x")) {
@@ -365,7 +376,7 @@ function Require-WslTarget {
     }
     # The path is passed to sh as an argument, never interpolated; the pattern above allows no
     # spaces or shell characters, so $1 needs no quotes (Windows PowerShell mangles embedded quotes).
-    Invoke-Native { & wsl.exe -d $WslDistro -e sh -c 'test -d $1 && ! test -L $1 && test -d $1/.git && test -f $1/dwemer-mod.json && test -f $1/scripts/install.sh' sh $WslServerPath } | ForEach-Object { Write-Host $_ }
+    Invoke-Native { & wsl.exe -d $WslDistro -e sh -c 'test -d $1 && ! test -L $1 && test -d $1/.git && test -f $2/dwemer-mod.json && test -f $2/scripts/install.sh' sh $WslServerPath "$WslServerPath$serverSub" } | ForEach-Object { Write-Host $_ }
     if ($LASTEXITCODE -ne 0) {
         throw "No server checkout at $WslServerPath in $WslDistro (it must be an existing Git clone, not a link). Put the committed project there with this script's 'deploy' or clone it as SETUP.md describes; this check copies and adopts nothing."
     }
@@ -392,7 +403,7 @@ function Get-HttpStatus([string]$url) {
 
 function Test-BuildRoot {
     $full = [System.IO.Path]::GetFullPath($BuildRoot).TrimEnd('\')
-    $repoFull = [System.IO.Path]::GetFullPath($repo).TrimEnd('\')
+    $repoFull = [System.IO.Path]::GetFullPath($projectRoot).TrimEnd('\')
     if ($full -like "\\*" -or $full -eq $repoFull -or $full.StartsWith($repoFull + "\", [System.StringComparison]::OrdinalIgnoreCase)) {
         throw "Refusing build folder '$full': build output must stay outside the repository and outside any WSL or network path."
     }
@@ -400,7 +411,7 @@ function Test-BuildRoot {
 
 function Invoke-ClientBuild {
     Test-BuildRoot
-    $build = Join-Path $repo "client\scripts\build.ps1"
+    $build = Join-Path $clientRoot "scripts\build.ps1"
     $output = @(Invoke-Native { & powershell -NoProfile -ExecutionPolicy Bypass -File $build -BuildRoot $BuildRoot } | ForEach-Object { Write-Host $_; $_ })
     $code = $LASTEXITCODE
     if ($code -ne 0) { Fail "Client build failed (client\scripts\build.ps1, exit $code)."; return }
@@ -415,7 +426,7 @@ function Invoke-ClientBuild {
 # "" for a project without one, which keeps the console client checks.
 function Get-NativeEngine {
     if ($Engine) {
-        if ($Engine -cnotmatch '^[a-z0-9][a-z0-9-]{0,39}\z' -or -not (Test-Path -LiteralPath (Join-Path $repo "ports\$Engine") -PathType Container)) {
+        if ($Engine -cnotmatch '^[a-z0-9][a-z0-9-]{0,39}\z' -or -not (Test-Path -LiteralPath (Join-Path $portsRoot $Engine) -PathType Container)) {
             throw "-Engine must name an existing folder under ports/ (lowercase letters, digits and hyphens)."
         }
         return $Engine
@@ -425,7 +436,7 @@ function Get-NativeEngine {
     try { $project = [System.IO.File]::ReadAllText((Join-Path $repo "PROJECT.md")) } catch { }
     if ($project -cnotmatch ('\\projects\\' + [regex]::Escape($workingId) + '\\([a-z0-9][a-z0-9-]{0,39})\\<part>')) { return "" }
     $name = $Matches[1]
-    if (-not (Test-Path -LiteralPath (Join-Path $repo "ports\$name") -PathType Container)) {
+    if (-not (Test-Path -LiteralPath (Join-Path $portsRoot $name) -PathType Container)) {
         Say "WARN" "PROJECT.md names the game-side port $name, but ports/$name is missing; pass -Engine <port folder> to name it."
         return ""
     }
@@ -439,7 +450,7 @@ function Show-NativeRoute([string]$name) {
     Say "INFO" "Game side: the native $name port. It needs no console client; KagrenacClient.exe, 'setup' and its config.json are optional developer checks and were not checked."
     if ($workingId -ceq "example-server") {
         Say "INFO" "This is the template: make the mod its own project first (project.ps1 new -Engine $name), then run its route from that copy."
-    } elseif (Test-Path -LiteralPath (Join-Path $repo "ports\$name\mod.ps1") -PathType Leaf) {
+    } elseif (Test-Path -LiteralPath (Join-Path $portsRoot "$name\mod.ps1") -PathType Leaf) {
         Say "INFO" "Next for the game side: powershell -ExecutionPolicy Bypass -File ports\$name\mod.ps1 doctor (options in ports/$name/README.md), then its build and pairing route (docs/PORT_BUILD_RECORDS.md)."
     } else {
         Say "WARN" "ports/$name has no maintained route (mod.ps1); qualify its PLAN.md using docs/ENGINE_PLANNING.md, then implement its build and pairing route."
@@ -448,8 +459,8 @@ function Show-NativeRoute([string]$name) {
 
 function Show-Doctor {
     Say "INFO" "Repository: $repo"
-    foreach ($path in @("dwemer-mod.json", "PROTOCOL.md", "client\CMakeLists.txt", "client\scripts\build.ps1")) {
-        if (-not (Test-Path -LiteralPath (Join-Path $repo $path))) { Fail "Missing $path; is this a KAGRENAC AI Mod Maker checkout?" }
+    foreach ($path in @((Join-Path $repo "dwemer-mod.json"), (Join-Path $repo "PROTOCOL.md"), (Join-Path $clientRoot "CMakeLists.txt"), (Join-Path $clientRoot "scripts\build.ps1"))) {
+        if (-not (Test-Path -LiteralPath $path)) { Fail "Missing $path; is this a KAGRENAC AI Mod Maker checkout?" }
     }
     Show-CardIdentity
     foreach ($tool in @("git", "php", "cmake")) {
@@ -471,7 +482,7 @@ function Show-Doctor {
     Show-Distro
     # This project's own install (Core's registry when the distro is running, else the manifest).
     $ownPath = Get-OwnServerPath $script:distroRunning
-    if ($ownPath) { $script:defaultUrl = "http://127.0.0.1:19000" + $ownPath.Substring("/var/www/html".Length) }
+    if ($ownPath) { $script:defaultUrl = "http://127.0.0.1:19000" + $ownPath.Substring("/var/www/html".Length) + $serverSub }
 
     $native = Get-NativeEngine
     if ($native) {
@@ -488,7 +499,7 @@ function Show-Doctor {
             }
         }
     }
-    if (Test-Path -LiteralPath (Join-Path $repo "client\config.json")) {
+    if (Test-Path -LiteralPath (Join-Path $clientRoot "config.json")) {
         Say "WARN" "client\config.json exists in the repository; keep the private config outside it (next to the built exe, or in the game runtime)."
     }
     $url = $ServerUrl
@@ -529,13 +540,19 @@ function Show-Doctor {
         Say "INFO" "Health shows only that this server answers; it does not check the LLM, voice services or any game."
         $denied = 0
         $probes = @(".git/HEAD", "client/CMakeLists.txt", "docs/getting-started.md", "ports/README.md")
+        # A client/server install is probed from its route, above the server/ that $url names.
+        $probeBase = $url
+        if ($split -and $url.EndsWith($serverSub)) {
+            $probeBase = $url.Substring(0, $url.Length - $serverSub.Length)
+            $probes = @(".git/HEAD", "client/CMakeLists.txt", "server/docs/getting-started.md", "client/ports/README.md", "server/lib/app.php")
+        }
         foreach ($probe in $probes) {
-            $status = (Get-HttpStatus "$url/$probe").Status
-            if ($status -eq 403) { $denied++; Say "OK" "$url/$probe is denied (HTTP 403)." }
-            elseif ($status -eq 200) { Fail "$url/$probe is served (HTTP 200). Install DwemerDistro Core's web protection (SETUP.md) or add equivalent rules for this folder." }
+            $status = (Get-HttpStatus "$probeBase/$probe").Status
+            if ($status -eq 403) { $denied++; Say "OK" "$probeBase/$probe is denied (HTTP 403)." }
+            elseif ($status -eq 200) { Fail "$probeBase/$probe is served (HTTP 200). Install DwemerDistro Core's web protection (SETUP.md) or add equivalent rules for this folder." }
             else {
                 $script:failures++
-                Say "UNVERIFIED" ("$url/$probe answered {0}; only HTTP 403 shows it is protected." -f $(if ($status -eq 0) { "with no status (no answer, or a redirect)" } else { "HTTP $status" }))
+                Say "UNVERIFIED" ("$probeBase/$probe answered {0}; only HTTP 403 shows it is protected." -f $(if ($status -eq 0) { "with no status (no answer, or a redirect)" } else { "HTTP $status" }))
             }
         }
         $script:serverState = "healthy at $url; " + $(if ($denied -eq $probes.Count) { "all $denied exposure probes denied (HTTP 403)" } else { "$($probes.Count - $denied) of $($probes.Count) exposure probes not denied (see above)" })
@@ -549,11 +566,11 @@ function Show-Doctor {
             try { Require-WslTarget } catch { $found = $false; Fail $_.Exception.Message }
             if ($found) {
                 Say "OK" "Server checkout found at $WslServerPath in $WslDistro."
-                $null = Invoke-Native { & wsl.exe -d $WslDistro -e test -f "$WslServerPath/config/config.php" }
+                $null = Invoke-Native { & wsl.exe -d $WslDistro -e test -f "$WslServerPath$serverSub/config/config.php" }
                 if ($LASTEXITCODE -eq 0) { Say "OK" "Server private config exists (contents not read)." } else { Say "INFO" "No config/config.php yet; scripts/install.sh creates it." }
                 if (Test-ProtectedFolder $WslServerPath) { Say "OK" "$protectedSite has Core's full folder and file denials for $WslServerPath (rules read only; the HTTP 403 checks are the evidence)." }
                 else { Say "WARN" "$protectedSite does not fully deny $WslServerPath's .git, client, ports, docs, config, lib, sql, scripts, config.json and .env; have Core's setup-web protect this route or add equivalent Apache rules." }
-                Show-ConfigSaves $WslServerPath
+                Show-ConfigSaves "$WslServerPath$serverSub"
             }
         }
     } elseif ($WslDistro -and (Test-ProjectId $workingId) -and $workingId -cne "example-server") {
@@ -563,7 +580,7 @@ function Show-Doctor {
         } else {
             $null = Invoke-Native { & wsl.exe -d $WslDistro -e test -d $ownPath }
             if ($LASTEXITCODE -ne 0) { Say "SKIP" "No install of $workingId at $ownPath in $WslDistro yet ('deploy' makes it); dashboard saves were not checked." }
-            else { Show-ConfigSaves $ownPath }
+            else { Show-ConfigSaves "$ownPath$serverSub" }
         }
     }
     Show-AiServices
@@ -757,7 +774,7 @@ function Invoke-StaticChecks {
 
 function Get-RouteUrl {
     if ($ServerUrl) { return $ServerUrl }
-    return "http://127.0.0.1:19000" + $WslServerPath.Substring("/var/www/html".Length)
+    return "http://127.0.0.1:19000" + $WslServerPath.Substring("/var/www/html".Length) + $serverSub
 }
 
 # The client config destination: a full path on a local fixed disk, outside this repository
@@ -770,7 +787,7 @@ function Resolve-PairOutFile {
     if ($full -ne $OutFile -or $full.EndsWith('\')) { throw $refuse }
     $drive = New-Object System.IO.DriveInfo $full.Substring(0, 1)
     if ($drive.DriveType -ne [System.IO.DriveType]::Fixed) { throw "Refusing -OutFile on $($drive.Name): only a local fixed disk is allowed, not a $($drive.DriveType) drive." }
-    $repoFull = [System.IO.Path]::GetFullPath($repo).TrimEnd('\')
+    $repoFull = [System.IO.Path]::GetFullPath($projectRoot).TrimEnd('\')
     if ($full.StartsWith($repoFull + "\", [System.StringComparison]::OrdinalIgnoreCase)) {
         throw "Refusing -OutFile inside the repository; the token must stay outside source and web folders."
     }
@@ -981,7 +998,7 @@ function Invoke-Configure {
         if ($ReuseProviderFrom.Length -gt 300 -or $ReuseProviderFrom -cnotmatch '^(/[A-Za-z0-9_.-]+)+\.php\z' -or $ReuseProviderFrom -match '/\.\.?(/|$)') {
             throw "-ReuseProviderFrom must be the absolute Linux path of another install's private config, such as /var/www/html/<Other>Server/config/config.php or /var/www/html/custom-mods/<other id>/config/config.php."
         }
-        if ($ReuseProviderFrom -ceq "$WslServerPath/config/config.php") { throw "-ReuseProviderFrom names this install's own config; leave it out to keep the key already configured." }
+        if ($ReuseProviderFrom -ceq "$WslServerPath$serverSub/config/config.php") { throw "-ReuseProviderFrom names this install's own config; leave it out to keep the key already configured." }
     }
     if ($Tts -and @("pockettts", "off") -cnotcontains $Tts) { throw "-Tts must be pockettts or off; set other voice providers on the dashboard Voice page." }
     if (($Tts -ceq "pockettts") -ne [bool]$TtsVoice -or ($TtsVoice -and $TtsVoice -cnotmatch '^[A-Za-z0-9_.:/@+-]{1,64}\z')) {
@@ -1015,7 +1032,7 @@ function Invoke-Configure {
     }
 
     Require-WslTarget
-    $helper = "$WslServerPath/scripts/configure_server.php"
+    $helper = "$WslServerPath$serverSub/scripts/configure_server.php"
     $null = Invoke-Native { & wsl.exe -d $WslDistro -u www-data -e test -r $helper }
     if ($LASTEXITCODE -ne 0) { throw "$helper is missing in $WslDistro or www-data cannot read it; deploy a commit that has it first. Nothing was changed." }
     $phpArgs = @("-d", "display_errors=0", "-d", "log_errors=0", $helper)
@@ -1038,7 +1055,7 @@ function Invoke-Configure {
     }
     $code = $LASTEXITCODE
     if ($hidden -gt 0) { Say "INFO" "$hidden other output line(s) were not shown; they may quote private values." }
-    if ($code -eq 2) { Fail "www-data cannot save $WslServerPath/config/config.php, so nothing was changed. $(Get-ConfigRepairHint $WslServerPath)"; return }
+    if ($code -eq 2) { Fail "www-data cannot save $WslServerPath$serverSub/config/config.php, so nothing was changed. $(Get-ConfigRepairHint "$WslServerPath$serverSub")"; return }
     if (-not $result -or ($code -ne 0 -and $code -ne 3)) { Fail "scripts/configure_server.php stopped (exit $code) before confirming the settings; see the lines above. Nothing was saved."; return }
     $state = $(if ($result -cmatch 'config=saved') { "saved" } else { "unchanged" })
     if ($code -eq 3) {
@@ -1074,8 +1091,8 @@ function Invoke-Pair {
         $script:WslServerPath = Get-OwnServerPath $true
     }
     Require-WslTarget
-    $null = Invoke-Native { & wsl.exe -d $WslDistro -e test -f "$WslServerPath/scripts/pair_client.php" }
-    if ($LASTEXITCODE -ne 0) { throw "$WslServerPath/scripts/pair_client.php is missing in $WslDistro; update that checkout first." }
+    $null = Invoke-Native { & wsl.exe -d $WslDistro -e test -f "$WslServerPath$serverSub/scripts/pair_client.php" }
+    if ($LASTEXITCODE -ne 0) { throw "$WslServerPath$serverSub/scripts/pair_client.php is missing in $WslDistro; update that checkout first." }
     $url = Get-RouteUrl
 
     # A new 0700 folder owned by dwemer under the sticky /tmp, as pair_client.php requires.
@@ -1087,7 +1104,7 @@ function Invoke-Pair {
     $source = $null
     $sourcePath = $null
     try {
-        $phpArgs = @("$WslServerPath/scripts/pair_client.php", "--out", "$folder/client.json", "--base-url", $url)
+        $phpArgs = @("$WslServerPath$serverSub/scripts/pair_client.php", "--out", "$folder/client.json", "--base-url", $url)
         if ($SessionId) { $phpArgs += @("--session-id", $SessionId) }
         if ($AllowedActions.Count -gt 0) { $phpArgs += @("--allowed-actions", $(if ($actions.Count) { $actions -join ',' } else { 'none' })) }
         if ($NpcId) { $phpArgs += @("--npc-id", $NpcId) }
@@ -1174,7 +1191,7 @@ function Invoke-RepoGit([string[]]$gitArgs) {
 function Get-DeployDir([string]$id) {
     if ($env:LOCALAPPDATA -cnotmatch '^[A-Za-z]:\\') { throw "LOCALAPPDATA is not a local folder, so the private deploy folder cannot be made." }
     $base = [System.IO.Path]::GetFullPath((Join-Path $env:LOCALAPPDATA "DwemerDynamics\Kagrenac\deploy"))
-    if ($base.StartsWith([System.IO.Path]::GetFullPath($repo).TrimEnd('\') + "\", [System.StringComparison]::OrdinalIgnoreCase)) { throw "Refusing a deploy folder inside the repository." }
+    if ($base.StartsWith([System.IO.Path]::GetFullPath($projectRoot).TrimEnd('\') + "\", [System.StringComparison]::OrdinalIgnoreCase)) { throw "Refusing a deploy folder inside the repository." }
     $null = [System.IO.Directory]::CreateDirectory($base)
     for ($dir = New-Object System.IO.DirectoryInfo $base; $dir; $dir = $dir.Parent) {
         if ($dir.Attributes -band [System.IO.FileAttributes]::ReparsePoint) { throw "Refusing the deploy folder: $($dir.FullName) is a link or junction." }
@@ -1276,13 +1293,13 @@ function Invoke-Deploy {
     }
     # WSL runs these from this checkout, so they must be the committed bytes (LF, unchanged).
     foreach ($file in @("scripts/project-runtime.sh", "scripts/update.sh", "scripts/check-php-runtime-security.sh")) {
-        $blob = (Invoke-RepoGit @("rev-parse", "$($head):$file"))[0]
+        $blob = (Invoke-RepoGit @("rev-parse", "$($head):$serverPrefix$file"))[0]
         if ((Invoke-RepoGit @("hash-object", "--no-filters", "--", $file))[0] -cne $blob) {
             throw "$file on disk is not byte-identical to commit $head (line endings or a hidden local change); scripts must be checked out with LF as .gitattributes says. Nothing was exported."
         }
     }
     $manifest = $null
-    try { $manifest = (Invoke-RepoGit @("show", "$($head):dwemer-mod.json")) -join "`n" | ConvertFrom-Json } catch { }
+    try { $manifest = (Invoke-RepoGit @("show", "$($head):$($serverPrefix)dwemer-mod.json")) -join "`n" | ConvertFrom-Json } catch { }
     $id = $(if ($manifest -is [System.Management.Automation.PSCustomObject]) { [string]$manifest.id } else { "" })
     if (-not (Test-ProjectId $id)) { throw "dwemer-mod.json at $head has no valid id (3-32 lowercase letters, digits, single hyphens)." }
     $healthPath = [string]$manifest.health_path
@@ -1548,6 +1565,56 @@ function Get-EnginePlan([string]$head) {
     return @{ Rows = $rows; Actions = $actions }
 }
 
+# Where a template path lands in a new mod: client/ stays, ports/ moves under client/, .github/
+# and .gitattributes stay at the root, and everything else moves into server/.
+function Get-SplitPath([string]$path) {
+    if ($path -cmatch '^(client|\.github)(/|$)' -or $path -ceq ".gitattributes") { return $path }
+    if ($path -cmatch '^ports(/|$)') { return "client/" + $path }
+    return "server/" + $path
+}
+
+# Turns the unpacked copy at $dest into CHIM 4's client/server layout: relative Markdown links are
+# rewritten for the new places first, then each top-level entry moves and a root README is added.
+function Convert-ToSplitLayout([string]$dest, [string]$name) {
+    $utf8 = New-Object System.Text.UTF8Encoding($false)
+    foreach ($file in @(Get-ChildItem -LiteralPath $dest -Recurse -File -Filter "*.md")) {
+        $rel = $file.FullName.Substring($dest.Length + 1).Replace('\', '/')
+        $dir = $(if ($rel.Contains("/")) { $rel.Substring(0, $rel.LastIndexOf("/") + 1) } else { "" })
+        $newDir = (Get-SplitPath $rel).Substring(0, (Get-SplitPath $rel).LastIndexOf("/") + 1)
+        $text = [System.IO.File]::ReadAllText($file.FullName, $utf8)
+        $updated = [regex]::Replace($text, '\]\(([^)\s#]+)(#[^)\s]*)?\)', {
+            param($m)
+            $target = $m.Groups[1].Value
+            if ($target -cmatch '^([A-Za-z][A-Za-z0-9+.-]*:|/)') { return $m.Value }
+            $abs = [System.Uri]::UnescapeDataString((New-Object System.Uri ((New-Object System.Uri "http://r/$dir"), $target)).AbsolutePath.TrimStart('/'))
+            if (-not $abs -or -not (Test-Path -LiteralPath (Join-Path $dest $abs.TrimEnd('/').Replace('/', '\')))) { return $m.Value }
+            $moved = (New-Object System.Uri "http://r/$newDir").MakeRelativeUri((New-Object System.Uri ("http://r/" + (Get-SplitPath $abs)))).OriginalString
+            return "](" + $(if ($moved) { $moved } else { "./" }) + $m.Groups[2].Value + ")"
+        })
+        if ($updated -cne $text) { [System.IO.File]::WriteAllText($file.FullName, $updated, $utf8) }
+    }
+    $workflow = Join-Path $dest ".github\workflows\checks.yml"
+    if (Test-Path -LiteralPath $workflow -PathType Leaf) {
+        $text = [System.IO.File]::ReadAllText($workflow, $utf8)
+        $eol = $(if ($text.Contains("`r`n")) { "`r`n" } else { "`n" })
+        $text = Set-Once $text "  server:$eol    runs-on: ubuntu-latest$eol" "  server:$eol    runs-on: ubuntu-latest$eol    defaults:$eol      run:$eol        working-directory: server$eol" ".github/workflows/checks.yml"
+        [System.IO.File]::WriteAllText($workflow, $text, $utf8)
+    }
+    $server = Join-Path $dest "server"
+    if (Test-Path -LiteralPath $server) { throw "The template has a top-level server entry; new cannot lay out the copy." }
+    $null = [System.IO.Directory]::CreateDirectory($server)
+    foreach ($item in @(Get-ChildItem -LiteralPath $dest -Force | Where-Object { $_.Name -cne "server" })) {
+        $target = Get-SplitPath $item.Name
+        if ($target -ceq $item.Name) { continue }
+        Move-Item -LiteralPath $item.FullName -Destination (Join-Path $dest $target.Replace('/', '\'))
+    }
+    [System.IO.File]::WriteAllText((Join-Path $dest "README.md"), ("# $name`n`n$name is an AI mod made with KAGRENAC AI Mod Maker. This repository holds both halves:`n`n" +
+        "| Folder | Holds |`n| --- | --- |`n" +
+        "| [``client/``](client/) | The game client: KagrenacClient, and the game-side ports in ``client/ports/``. Start with [client/README.md](client/README.md). |`n" +
+        "| [``server/``](server/) | The PHP server and dashboard that DwemerDistro serves from ``server/``, plus the project's docs and tools. Start with [server/README.md](server/README.md) and [server/PROJECT.md](server/PROJECT.md). |`n`n" +
+        "Each folder has its own ``AGENTS.md`` and ``.gitignore``. Client and server change together: a client change that needs a new server route lands in the same pull request.`n"), $utf8)
+}
+
 # new: see the usage at the top. Everything is checked before the destination is created.
 function Invoke-New {
     if (-not $Destination -or -not $Id -or -not $Name) { throw "new needs -Destination <full Windows path>, -Id <id> and -Name <name>." }
@@ -1734,6 +1801,7 @@ function Invoke-New {
             "| $date | Started from KAGRENAC AI Mod Maker commit $short with ``project.ps1 new`` | An independent copy with its own id; the template is unchanged |`n") "PROJECT.md"
         $text = $text.TrimEnd("`n") + "`n| $date | source | ``project.ps1 new`` from template commit $short | $($expected.Count) files copied; id ``$Id`` and name set; Git initialised, nothing committed |`n"
         [System.IO.File]::WriteAllText($projectPath, $text, $utf8)
+        Convert-ToSplitLayout $dest $Name
     } catch {
         throw "$($_.Exception.Message) The copy at $dest is incomplete; new does not delete folders, so remove it yourself and run new again."
     }
@@ -1741,13 +1809,13 @@ function Invoke-New {
     $null = Invoke-Native { & git init --quiet -b main $dest }
     if ($LASTEXITCODE -ne 0) { throw "git init failed in $dest (exit $LASTEXITCODE); the files are there, run 'git init -b main' in it yourself." }
     Say "OK" "Created $Name ($Id) at $dest from template commit $short`: $($expected.Count) files, its own manifest id, name and server folder $folderName, Git initialised, nothing committed."
-    Say "INFO" "Its first deploy installs it at /var/www/html/$folderName (http://127.0.0.1:19000/$folderName/), database custom_$($Id.Replace('-', '_'))."
-    Say "INFO" "$dest\PROJECT.md holds the brief$(if ($plan) { ", the $Engine reference plan" }), the paths for this id and the stage states; this checkout was not changed."
+    Say "INFO" "Its first deploy installs the whole repository at /var/www/html/$folderName with the server in server/ (http://127.0.0.1:19000/$folderName/server/; DwemerDistro Core must support server/dwemer-mod.json branch installs), database custom_$($Id.Replace('-', '_'))."
+    Say "INFO" "$dest\server\PROJECT.md holds the brief$(if ($plan) { ", the $Engine reference plan" }), the paths for this id and the stage states; this checkout was not changed."
     $script:done.Add("New project $Id at $dest (from $short)")
     $script:manual.Add("Agent: review the independent copy and commit it before deploy, within the user's existing authorization: git -C $(ConvertTo-PsLiteral $dest) add -A; git -C $(ConvertTo-PsLiteral $dest) commit -m $(ConvertTo-PsLiteral "Start $Name from KAGRENAC AI Mod Maker $short")")
-    $script:manual.Add("Agent: fill the Gameplay design rows in the copy's PROJECT.md from the conversation (docs/GAMEPLAY_DESIGN.md) before engine-port code; server and provider setup does not wait for it")
-    $script:manual.Add("Work from the copy from now on, for example: powershell -ExecutionPolicy Bypass -File $(ConvertTo-PsLiteral "$dest\scripts\project.ps1") deploy -WslDistro <name>")
-    $script:manual.Add("Add project_url (an https URL) to the copy's dwemer-mod.json once the mod has its own public repository; it is optional and left out until then")
+    $script:manual.Add("Agent: fill the Gameplay design rows in the copy's server\PROJECT.md from the conversation (docs/GAMEPLAY_DESIGN.md) before engine-port code; server and provider setup does not wait for it")
+    $script:manual.Add("Work from the copy from now on, for example: powershell -ExecutionPolicy Bypass -File $(ConvertTo-PsLiteral "$dest\server\scripts\project.ps1") deploy -WslDistro <name>")
+    $script:manual.Add("Add project_url (an https URL) to the copy's server\dwemer-mod.json once the mod has its own public repository; it is optional and left out until then")
     if (-not $Description -or $art.Count -eq 0) {
         $script:manual.Add("Agent: settle the Dashboard card from the conversation (docs/getting-started.md, Card identity): a one-line description, an author only if the user gives one, and optional icon/banner files the user has the right to use; 'check' reviews them")
     }
@@ -1761,7 +1829,7 @@ $workingFolder = ""
 try { $workingFolder = [string](Get-Content -Raw -LiteralPath (Join-Path $repo "dwemer-mod.json") | ConvertFrom-Json).server_folder } catch { }
 if ($workingFolder -and -not (Test-ServerFolder $workingFolder)) { Say "WARN" "dwemer-mod.json has an unusable server_folder; Core will refuse it."; $workingFolder = "" }
 # A project with its own id serves its own route; the template keeps KagrenacServer.
-if ((Test-ProjectId $workingId) -and $workingId -cne "example-server") { $defaultUrl = "http://127.0.0.1:19000" + (Get-OwnServerPath $false).Substring("/var/www/html".Length) }
+if ((Test-ProjectId $workingId) -and $workingId -cne "example-server") { $defaultUrl = "http://127.0.0.1:19000" + (Get-OwnServerPath $false).Substring("/var/www/html".Length) + $serverSub }
 if (-not $BuildRoot) {
     $BuildRoot = $(if ((Test-ProjectId $workingId) -and $workingId -cne "example-server") { Join-Path $env:LOCALAPPDATA "DwemerDynamics\Kagrenac\projects\$workingId\client" }
         else { Join-Path $env:LOCALAPPDATA "DwemerDynamics\KagrenacClient\build" })
@@ -1783,8 +1851,8 @@ switch ($Command) {
             throw "package needs -ClientDirectory <build output> -ReleaseVersion <tag> -ReleaseDirectory <new folder>."
         }
         $python = Get-Command py -ErrorAction SilentlyContinue
-        if ($python) { & $python.Source -3 (Join-Path $PSScriptRoot 'publish.py') package --repo $repo --client-dir $ClientDirectory --version $ReleaseVersion --output $ReleaseDirectory }
-        else { & python3 (Join-Path $PSScriptRoot 'publish.py') package --repo $repo --client-dir $ClientDirectory --version $ReleaseVersion --output $ReleaseDirectory }
+        if ($python) { & $python.Source -3 (Join-Path $PSScriptRoot 'publish.py') package --repo $projectRoot --client-dir $ClientDirectory --version $ReleaseVersion --output $ReleaseDirectory }
+        else { & python3 (Join-Path $PSScriptRoot 'publish.py') package --repo $projectRoot --client-dir $ClientDirectory --version $ReleaseVersion --output $ReleaseDirectory }
         exit $LASTEXITCODE
     }
     "publish" {
@@ -1814,7 +1882,7 @@ switch ($Command) {
                 throw "Refusing: $WslServerPath is not fully covered by DwemerDistro Core's web protection in $protectedSite. Have Core's setup-web protect this route (or add equivalent Apache rules for its .git, client, ports, docs, config, lib, sql, scripts, config.json and .env), then run 'sudo bash scripts/install.sh' there yourself."
             }
             Say "INFO" "Running the existing installer in $WslDistro`:$WslServerPath (keeps an existing config and database)."
-            Invoke-Native { & wsl.exe -d $WslDistro -u root -e bash "$WslServerPath/scripts/install.sh" } | ForEach-Object { Write-Host $_ }
+            Invoke-Native { & wsl.exe -d $WslDistro -u root -e bash "$WslServerPath$serverSub/scripts/install.sh" } | ForEach-Object { Write-Host $_ }
             if ($LASTEXITCODE -ne 0) { Fail "scripts/install.sh failed (exit $LASTEXITCODE)." }
             else { $done.Add("Server installer in $WslDistro`:$WslServerPath") }
         } else {
@@ -1831,7 +1899,7 @@ switch ($Command) {
             Require-WslTarget
             $url = Get-RouteUrl
             Say "INFO" "Running scripts/smoke.sh against $url as dwemer (mock mode expected)."
-            Invoke-Native { & wsl.exe -d $WslDistro -u dwemer -e bash "$WslServerPath/scripts/smoke.sh" $url } | ForEach-Object { Write-Host $_ }
+            Invoke-Native { & wsl.exe -d $WslDistro -u dwemer -e bash "$WslServerPath$serverSub/scripts/smoke.sh" $url } | ForEach-Object { Write-Host $_ }
             if ($LASTEXITCODE -ne 0) { Fail "scripts/smoke.sh failed (exit $LASTEXITCODE)." } else { $done.Add("Server smoke checks against $url") }
         } else {
             $manual.Add("Server smoke checks: pass -RunSmoke -WslDistro <name> -WslServerPath <checkout>, or run 'bash scripts/smoke.sh' in WSL")

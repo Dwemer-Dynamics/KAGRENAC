@@ -29,6 +29,11 @@ export PATH
 PROBES=(.git/HEAD .git/config client/CMakeLists.txt ports/ docs/getting-started.md config/
         config/config.php lib/app.php sql/001_init.sql scripts/migrate.php config.json .env
         ui/config.json client/config.json)
+# The same paths in a client/server project (server/dwemer-mod.json), whose install holds the
+# whole repository with the server in server/.
+SPLIT_PROBES=(.git/HEAD .git/config client/CMakeLists.txt client/ports/ server/docs/getting-started.md
+        server/config/ server/config/config.php server/lib/app.php server/sql/001_init.sql
+        server/scripts/migrate.php config.json .env server/ui/config.json client/config.json)
 ZERO=0000000000000000000000000000000000000000
 # A direct server folder, /var/www/html/<Name>Server (Core refuses reserved names).
 DIRECT='[A-Z][A-Za-z0-9]{0,40}Server'
@@ -54,7 +59,7 @@ recovery() {
         say INFO "Code is never moved back automatically and database changes are not reversed; restore from the backup by hand if needed."
     fi
     if [ "$prepare" = 1 ]; then
-        say INFO "scripts/install.sh may have changed the owner, group and mode of config/, config.php and config.php.lock (never their contents) and applied pending migrations. Run deploy again to finish, or: sudo bash $folder/scripts/install.sh"
+        say INFO "scripts/install.sh may have changed the owner, group and mode of config/, config.php and config.php.lock (never their contents) and applied pending migrations. Run deploy again to finish, or: sudo bash ${app:-$folder}/scripts/install.sh"
     fi
 }
 
@@ -80,15 +85,19 @@ owned_dir() {
 }
 
 # id, default branch, allowed branches (space-separated), setup.config_path, health_path,
-# server_folder (empty: the custom-mods/<id> layout).
+# server_folder (empty: the custom-mods/<id> layout), and the server's folder in the repository
+# (empty, or server/ when the manifest is server/dwemer-mod.json; its paths are relative to it).
 manifest_fields() {
-    appgit -C "$1" show "$2:dwemer-mod.json" | as_app python3 -c '
+    local sub=""
+    appgit -C "$1" cat-file -e "$2:dwemer-mod.json" 2>/dev/null || sub=server/
+    appgit -C "$1" show "$2:${sub}dwemer-mod.json" | as_app python3 -c '
 import json, sys
 m = json.load(sys.stdin)
 b = m.get("branches") or {}
 d = b.get("default") or "main"
 print(m["id"]); print(d); print(" ".join(b.get("allowed") or [d]))
 print(m["setup"]["config_path"]); print(m["health_path"]); print(m.get("server_folder") or "")'
+    echo "$sub"
 }
 
 # Core's public, root-owned registry entry for the id: state, repository, local_source, folder,
@@ -129,9 +138,9 @@ web_config_problems() {
     local out status=0
     out="$(runuser -u "$WEB_USER" -- env -i PATH="$PATH" LANG=C.UTF-8 php -d display_errors=0 -r '
 require $argv[1] . "/lib/config_writer.php";
-foreach (config_write_problems($argv[1] . "/config/config.php") as $p) echo $p, "\n";' "$folder" 2>/dev/null)" || status=$?
+foreach (config_write_problems($argv[1] . "/config/config.php") as $p) echo $p, "\n";' "$app" 2>/dev/null)" || status=$?
     printf '%s\n' "$out" | grep -E '^[[:print:]]{1,300}$' || true
-    [ "$status" -eq 0 ] || echo "$WEB_USER could not run the config check in $folder/lib/config_writer.php."
+    [ "$status" -eq 0 ] || echo "$WEB_USER could not run the config check in $app/lib/config_writer.php."
 }
 
 # Runs this commit's scripts/install.sh when the web server cannot save the private config, and
@@ -145,14 +154,14 @@ prepare_config() {
         return
     fi
     printf '%s\n' "$problems" | sed 's/^/[INFO] Before: /'
-    [ ! -L "$folder/config" ] && [ ! -L "$config" ] && [ ! -L "$config.lock" ] ||
+    [ ! -L "$app/config" ] && [ ! -L "$config" ] && [ ! -L "$config.lock" ] ||
         fail "config/, config.php or its lock is a symbolic link; it is not repaired."
     standard_config || fail "$config is not a standard config (it loads settings from elsewhere, or dwemer cannot read it); it is not repaired. Keep every setting in config/config.php itself, or repair it yourself."
     stage "Preparing config/ for dashboard saves with scripts/install.sh of $sha (owner, group and mode; it also confirms the database and applies pending migrations; contents kept)."
     before="$(config_hash "$config")"
     lock="$(stat -c %d:%i -- "$config.lock" 2>/dev/null || echo none)"
     prepare=1 changed=1
-    out="$(env -i PATH="$PATH" LANG=C.UTF-8 bash "$folder/scripts/install.sh" 2>&1)" || status=$?
+    out="$(env -i PATH="$PATH" LANG=C.UTF-8 bash "$app/scripts/install.sh" 2>&1)" || status=$?
     # Only its own fixed lines; PHP and database errors can quote config or connection details.
     printf '%s\n' "$out" | grep -E '^(ERROR: |Keeping existing config|Database [a-z0-9_]{1,63} already exists|Created database |applied: |schema ready for )[[:print:]]{0,300}$' |
         sed 's/^/[INFO] install.sh: /' || true
@@ -211,7 +220,9 @@ import_cache() {
 check_http() {
     local ports
     ports="$(ss -Hltnp 2>/dev/null | awk '/"apache2"/ { n = split($4, a, ":"); print a[n] }' | sort -un | tr '\n' ' ')"
-    as_app python3 - "$route" "$health_path" "$schema" "${PROBES[@]}" -- $ports <<'PY'
+    local probes=("${PROBES[@]}")
+    [ -z "$sub" ] || probes=("${SPLIT_PROBES[@]}")
+    as_app python3 - "$route" "$sub$health_path" "$schema" "${probes[@]}" -- $ports <<'PY'
 import json, sys, urllib.error, urllib.request
 route, health, schema = sys.argv[1:4]
 split = sys.argv.index("--")
@@ -257,7 +268,7 @@ main() {
     [ "$(id -u)" -eq "$ROOT_UID" ] || { say FAIL "Run as root (project.ps1 deploy does this)."; exit 1; }
     [ "${1:-}" = deploy ] && [ $# -ge 5 ] && [ $# -le 6 ] || { say FAIL "Usage: project-runtime.sh deploy <id> <commit> <bundle> <bundle-sha256> [<manual folder>]"; exit 1; }
     id=$2 sha=$3 bundle=$4 bundle_hash=$5 manual=${6:-} mode="" backup="" previous="" cache=""
-    tmp="" core_out="" prepare=0 prepared=unchecked folder=""
+    tmp="" core_out="" prepare=0 prepared=unchecked folder="" app="" sub=""
     umask 077
     cd /
     [[ $id =~ ^[a-z][a-z0-9-]{1,30}[a-z0-9]$ && $id != *--* ]] || fail "Unsupported project id."
@@ -296,14 +307,15 @@ main() {
     [ "$(appgit -C "$tmp/scratch.git" rev-parse --verify 'refs/heads/deploy^{commit}')" = "$sha" ] || fail "The bundle's HEAD is not commit $sha."
     local fields
     mapfile -t fields < <(manifest_fields "$tmp/scratch.git" "$sha" 2>/dev/null || true)
-    [ "${#fields[@]}" -eq 6 ] && [ "${fields[0]}" = "$id" ] || fail "dwemer-mod.json at $sha does not declare id $id."
-    branch=${fields[1]} allowed=${fields[2]} config_path=${fields[3]} health_path=${fields[4]} server_folder=${fields[5]}
+    [ "${#fields[@]}" -eq 7 ] && [ "${fields[0]}" = "$id" ] || fail "dwemer-mod.json at $sha does not declare id $id."
+    branch=${fields[1]} allowed=${fields[2]} config_path=${fields[3]} health_path=${fields[4]} server_folder=${fields[5]} sub=${fields[6]}
+    [ -z "$sub" ] || [ -z "$manual" ] || fail "A client/server project (server/dwemer-mod.json) installs only through Core; deploy it without -WslServerPath."
     [[ -z $server_folder || $server_folder =~ ^$DIRECT$ ]] || fail "Unsupported server_folder in dwemer-mod.json."
     [[ " $allowed " == *" $branch "* && $allowed =~ ^[A-Za-z0-9._/\ -]+$ && $config_path =~ ^[A-Za-z0-9_][A-Za-z0-9._/-]*$ &&
        $health_path =~ ^[A-Za-z0-9_][A-Za-z0-9._/-]*$ && "$config_path$health_path" != *..* ]] || fail "Unsupported branches or setup paths in dwemer-mod.json."
-    ! appgit -C "$tmp/scratch.git" cat-file -e "$sha:$config_path" 2>/dev/null || fail "Commit $sha tracks the private config $config_path."
-    schema="$(appgit -C "$tmp/scratch.git" ls-tree --name-only "$sha" sql/ | grep -E '^sql/[0-9]{3}_[A-Za-z0-9_]+\.sql$' | sort | tail -n 1 || true)"
-    schema=${schema#sql/}
+    ! appgit -C "$tmp/scratch.git" cat-file -e "$sha:$sub$config_path" 2>/dev/null || fail "Commit $sha tracks the private config $sub$config_path."
+    schema="$(appgit -C "$tmp/scratch.git" ls-tree --name-only "$sha" "${sub}sql/" | grep -E "^${sub}sql/[0-9]{3}_[A-Za-z0-9_]+\.sql$" | sort | tail -n 1 || true)"
+    schema=${schema#"${sub}sql/"}
     schema=${schema%.sql}
 
     stage "Finding the install for $id."
@@ -348,7 +360,8 @@ main() {
         grep -qF -- "--protect-root" <<< "$help" ||
             fail "DwemerDistro Core is too old for $folder (no 'setup-web --protect-root'). Run Update Distro from the DwemerDistro launcher, then deploy again."
     fi
-    config=$folder/$config_path
+    app=$folder${sub:+/server}
+    config=$app/$config_path
     if [ "$mode" != new ]; then
         [ -d "$folder" ] && [ ! -L "$folder" ] && [ -d "$folder/.git" ] || fail "$folder is not a plain Git checkout."
         [ "$(stat -c %U -- "$folder")" = "$APP_USER" ] || fail "$folder is not owned by $APP_USER."
@@ -448,10 +461,10 @@ main() {
         database=${reg[4]}
         prepare_config
     else
-        database="$(as_app php "$folder/scripts/database-name.php" 2>/dev/null || true)"
+        database="$(as_app php "$app/scripts/database-name.php" 2>/dev/null || true)"
         [[ $database =~ ^[A-Za-z_][A-Za-z0-9_]{0,62}$ ]] || fail "Could not read the manual install's database name."
     fi
-    runuser -u "$WEB_USER" -- test -x "$folder" && runuser -u "$WEB_USER" -- test -r "$folder/$health_path" &&
+    runuser -u "$WEB_USER" -- test -x "$folder" && runuser -u "$WEB_USER" -- test -r "$app/$health_path" &&
         runuser -u "$WEB_USER" -- test -r "$config" || fail "$WEB_USER cannot read the deployed files or the private config."
     [ -f "$config" ] && [ ! -L "$config" ] && [ $(( 8#$(stat -c %a -- "$config") & 8#007 )) -eq 0 ] &&
         [[ " $APP_USER $WEB_USER " == *" $(stat -c %U -- "$config") "* && " $APP_USER $WEB_USER " == *" $(stat -c %G -- "$config") "* ]] ||
@@ -473,7 +486,7 @@ main() {
     local port=${serving%% *} p
     for p in $serving; do if [ "$p" -ge 19000 ] && [ "$p" -le 19999 ]; then port=$p; break; fi; done
     printf 'RESULT mode=%s action=%s id=%s commit=%s branch=%s folder=%s database=%s url=%s backup=%s previous=%s protected=%s config=%s\n' \
-        "$mode" "$action" "$id" "$sha" "$branch" "$folder" "$database" "http://127.0.0.1:$port$route" \
+        "$mode" "$action" "$id" "$sha" "$branch" "$folder" "$database" "http://127.0.0.1:$port$route${sub:+/server}" \
         "${backup:-none}" "${previous:-none}" "${protect:-built-in}" "$prepared"
 }
 
