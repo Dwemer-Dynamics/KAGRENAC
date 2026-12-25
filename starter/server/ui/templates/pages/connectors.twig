@@ -40,7 +40,7 @@
         <label class="field">API Key<input type="password" name="api_key" maxlength="500" autocomplete="new-password" placeholder="{{ connector and connector.apiKey ? 'Saved. Type to replace it.' : 'None' }}"></label>
     </div>
     <div class="form-actions">
-        <button type="submit">Save Connector</button>
+        <button type="submit" class="primary">Save Connector</button>
         {% if connector %}
         <button type="button" class="secondary" data-post="connectors/test" data-body="{{ {id: connector.id}|json_encode }}" data-then="stay">Test</button>
         {% if not in_use %}

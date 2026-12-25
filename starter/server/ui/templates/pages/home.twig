@@ -10,7 +10,7 @@
         <li class="{{ model_ready ? 'is-done' }}">
             <div><strong>Choose A Language Model</strong><p>It writes what NPCs say. Add your key, press Save Connector, then Test, then Use For Everyone.</p></div>
             {{ model_ready ? ui.badge('Done', 'good') : ui.badge('Test Replies Only', 'warning') }}
-            <a class="button {{ model_ready ? 'secondary' }}" href="{{ base }}/connectors#llm">Open Connectors</a>
+            <a class="button" href="{{ base }}/connectors#llm">Open Connectors</a>
         </li>
         <li class="{{ voice_ready ? 'is-done' }}">
             <div><strong>Choose A Voice (Optional)</strong><p>Without one, NPCs answer in text.</p></div>
