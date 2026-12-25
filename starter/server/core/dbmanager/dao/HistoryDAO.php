@@ -87,7 +87,7 @@ final class HistoryDAO extends AbstractDAO {
     }
 
     /**
-     * Returns the newest summaries, oldest first. An empty one only marks lines the model had nothing to say about.
+     * Returns the newest summaries, oldest first. An empty one marks lines the model had nothing to say about or failed to summarize.
      *
      * @return list<string>
      */
@@ -100,19 +100,27 @@ final class HistoryDAO extends AbstractDAO {
     }
 
     /**
-     * Returns conversations with at least this many lines that no summary covers yet. Their order is random, so one
-     * whose summary keeps failing does not hold up the others.
+     * Returns conversations with enough unsummarized lines outside each NPC's own remembered-lines window.
+     * Their order is random, so one conversation does not hold up the others.
      *
      * @return list<array{npc_id: int, player_name: string}>
      */
-    public static function unsummarized(int $minimumLines, int $limit): array {
+    public static function unsummarized(int $intervalLines, int $defaultHistoryLines, int $limit): array {
         return self::sql()->fetchAllAssociative(
-            'SELECT h.npc_id, h.player_name FROM history h
+            "SELECT h.npc_id, h.player_name FROM history h
+             JOIN npcs n ON n.id = h.npc_id
+             LEFT JOIN settings sn ON sn.scope = 'npc' AND sn.scope_id = n.id AND sn.name = 'dialogue.history_lines'
+             LEFT JOIN settings sp ON sp.scope = 'profile'
+                AND sp.scope_id = COALESCE(n.profile_id, (SELECT id FROM profiles ORDER BY is_default DESC, name ASC LIMIT 1))
+                AND sp.name = 'dialogue.history_lines'
+             LEFT JOIN settings sg ON sg.scope = 'global' AND sg.scope_id = 0 AND sg.name = 'dialogue.history_lines'
              WHERE h.npc_id IS NOT NULL AND NOT h.rolled_back AND h.id > COALESCE((SELECT max(m.last_history_id)
                 FROM memories m WHERE m.npc_id = h.npc_id AND m.player_name = h.player_name AND NOT m.rolled_back), 0)
-             GROUP BY h.npc_id, h.player_name HAVING count(*) >= ? ORDER BY random() LIMIT ?',
-            [$minimumLines, $limit],
-            [ParameterType::INTEGER, ParameterType::INTEGER]
+             GROUP BY h.npc_id, h.player_name, sn.value, sp.value, sg.value
+             HAVING count(*) >= ? + COALESCE((sn.value #>> '{}')::int, (sp.value #>> '{}')::int, (sg.value #>> '{}')::int, ?)
+             ORDER BY random() LIMIT ?",
+            [$intervalLines, $defaultHistoryLines, $limit],
+            [ParameterType::INTEGER, ParameterType::INTEGER, ParameterType::INTEGER]
         );
     }
 

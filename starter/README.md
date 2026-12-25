@@ -15,8 +15,9 @@ Talk to the characters of Example Game in your own words. They answer, remember,
 
 > This mod is in development. [PROJECT.md](PROJECT.md) shows what works in the game today.
 
-1. **Install [DwemerDistro](https://github.com/Dwemer-Dynamics/DwemerDistro-Installer/releases/latest)** and click
-   **Update Distro**. It runs the mod's server on your PC.
+1. **Install [DwemerDistro](https://github.com/Dwemer-Dynamics/DwemerDistro-Installer/releases/latest)** (Debian 13 /
+   PHP 8.4) and click **Update Distro**. If your distro is still on Debian 12, run the Debian 13 upgrade in the
+   Launcher's OS maintenance first. It runs the mod's server on your PC.
 2. **Install the server.** In DwemerDistro, open **Mods** > **Custom Mods** and add this mod.
 3. **Install the game plugin** as described on the release page.
 4. **Open the dashboard** from DwemerDistro and follow the Quickstart. A new installation answers with test replies until

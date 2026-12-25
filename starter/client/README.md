@@ -19,9 +19,9 @@ Put the private `config.json` next to `ExampleModClient.exe` ([how to get it](..
 then:
 
 ```powershell
-ExampleModClient.exe --health
-ExampleModClient.exe --say "Hello"
-ExampleModClient.exe
+.\ExampleModClient.exe --health
+.\ExampleModClient.exe --say "Hello"
+.\ExampleModClient.exe
 ```
 
 The last one is a small chat. Its commands:

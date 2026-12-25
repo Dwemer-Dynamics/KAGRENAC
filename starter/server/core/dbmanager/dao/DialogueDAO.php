@@ -109,7 +109,8 @@ final class DialogueDAO extends AbstractDAO {
         return self::sql()->fetchAllAssociative(
             "SELECT r.request_id, n.name AS npc, r.input_mode, r.status, r.error_code, r.created_at,
                 (extract(epoch FROM r.finished_at - r.created_at) * 1000)::int AS duration_ms,
-                (SELECT count(*) FROM messages m WHERE m.request_id = r.request_id AND m.status = 'delivered') AS delivered
+                (SELECT count(*) FROM messages m WHERE m.request_id = r.request_id AND m.error_code IS NULL AND m.text <> ''
+                    AND m.spoken_status IN ('started', 'finished', 'interrupted')) AS heard
              FROM dialogue_requests r JOIN npcs n ON n.id = r.npc_id ORDER BY r.created_at DESC LIMIT " . $limit
         );
     }

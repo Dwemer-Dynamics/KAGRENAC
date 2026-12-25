@@ -24,7 +24,7 @@ order; run each check in PowerShell:
    C++ console and native C++ ports; do not require it for every script port. Check:
    `& "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property displayName`
    prints a name.
-4. **WSL and DwemerDistro**, updated with **Update Distro** (see Core compatibility below).
+4. **WSL and DwemerDistro**, on Debian 13 (PHP 8.4) and updated with **Update Distro** (see Core compatibility below).
    Check: `wsl -l -q` lists the distro.
 5. **Python**, only for author tools: 3.9 or later for
    [content authoring](CONTENT_AUTHORING.md), 3.11 or later to
@@ -43,10 +43,12 @@ connected gameplay still need a compatible, running distro.
 
 **Core compatibility:** run **Update Distro**, including after a fresh base-image install.
 The launcher fetches Core's current `main` and installs its helpers; no launcher rebuild is
-needed for this compatibility update. A new mod needs PHP 8.4 and a Core that understands
-`composer_json`, `web` and `requirements.php` in the manifest; the mod's deploy command refuses
-an older Core and says so. If that still happens after an update, inspect the failed updater
-step. Do not weaken the check or patch shared tools silently.
+needed for this compatibility update. A new mod needs a Core that understands `composer_json`,
+`web` and `requirements.php` in the manifest, **and** PHP 8.4 (Debian 13). **Update Distro**
+keeps Debian 12 on PHP 8.2; if your distro is on Debian 12, run the Debian 13 upgrade in the
+Launcher's OS maintenance first. `doctor` and `deploy` refuse an older Core or PHP version and
+say so. If that still happens after an update, inspect the failed updater step. Do not weaken
+the check or patch shared tools silently.
 
 `doctor` is diagnostic, not a readiness test. It does not start a stopped distro. Read each
 WARN against what you chose:
@@ -97,7 +99,7 @@ it, and continue there:
 Set-Location D:\Mods\MyMod
 git add -A
 git commit -m "Start My Mod from KAGRENAC"
-tools\mod.ps1 doctor -WslDistro <distro>
+powershell -ExecutionPolicy Bypass -File tools\mod.ps1 doctor -WslDistro <distro>
 ```
 
 Next: `docs\getting-started.md` in the new mod.

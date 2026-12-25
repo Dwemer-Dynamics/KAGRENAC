@@ -155,26 +155,36 @@ final class DialogueManager {
         $messages = PromptBuilder::build($request, $historyId, $npc, $settings, self::facts($request, $settings), $actions, $sections);
         $splitter = new ReplySplitter($settings->get('dialogue.max_lines'), $actions);
         $wanted = true;
+        $emitted = false;
         $say = function (string $line, bool $last, array $actions) use ($npc, $request, $onLine): bool {
-            return $onLine(PluginManager::replyText($line, $npc->name(), $request->playerName), $last, $actions);
+            return $onLine($line === '' ? '' : PluginManager::replyText($line, $npc->name(), $request->playerName), $last, $actions);
         };
-        $ask = function (LlmDriver $driver, Connector $connector) use ($messages, $settings, $splitter, $say, &$wanted): void {
-            $driver->stream($connector, $messages, $settings->get('dialogue.max_reply_tokens'), function (string $text) use ($splitter, $say, &$wanted): bool {
+        $ask = function (LlmDriver $driver, Connector $connector) use ($messages, $settings, $splitter, $say, &$wanted, &$emitted): void {
+            $onText = function (string $text) use ($splitter, $say, &$wanted, &$emitted): bool {
                 foreach ($splitter->add($text) as $line) {
+                    $emitted = true;
                     $wanted = $wanted && $say($line, false, []);
                 }
 
                 return $wanted;
-            });
+            };
+            $driver->stream($connector, $messages, $settings->get('dialogue.max_reply_tokens'), $onText);
         };
         ConnectorManager::use('llm', $settings, $request->requestId, $ask);
-        $lines = $wanted ? $splitter->finish() : [];
-        if ($wanted && $lines === []) {
-            throw new ApiError(502, 'llm_unavailable', 'The model sent no text.');
+        if (!$wanted) {
+            return;
+        }
+        $lines = $splitter->finish();
+        $replyActions = $splitter->actions();
+        if ($lines === []) {
+            if ($replyActions === [] && !$emitted) {
+                throw new ApiError(502, 'llm_unavailable', 'The model sent no text.');
+            }
+            $lines = [''];
         }
         foreach ($lines as $number => $line) {
             $last = $number === count($lines) - 1;
-            if (!$say($line, $last, $last ? $splitter->actions() : [])) {
+            if (!$say($line, $last, $last ? $replyActions : [])) {
                 return;
             }
         }

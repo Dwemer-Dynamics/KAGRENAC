@@ -55,10 +55,12 @@ Needs Python 3.11 or newer and the `gh` program, signed in.
 
 3. Open both ZIP files. They must hold everything the mod needs, and no `config.json`, keys, logs or game files.
 4. Install them on a clean DwemerDistro and a clean game, and play the loop once. For the server, copy the new folder into
-   the distro and run this as root:
+   the distro and run this as root, taking `release.commit` and `release_hash` from the first command:
 
    ```bash
-   ddistro_custom_mod release-install --local-release /full/path/kagrenac-release.json
+   ddistro_custom_mod release-check --local-release /full/path/kagrenac-release.json --json
+   ddistro_custom_mod release-install --local-release /full/path/kagrenac-release.json \
+     --expect-commit <commit> --expect-release <release_hash>
    ```
 
 5. After the user's yes:
