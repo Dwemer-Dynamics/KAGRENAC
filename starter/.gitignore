@@ -1,0 +1,10 @@
+# Private settings and builds never belong here.
+config.json
+config.local.json
+build/
+out/
+release/
+.vs/
+.vscode/
+*.log
+__pycache__/

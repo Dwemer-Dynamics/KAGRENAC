@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "id": "example-mod",
+  "server_folder": "ExampleModServer",
+  "name": "Example Mod",
+  "description": "AI NPCs for Example Game.",
+  "dashboard_path": "ui/public/",
+  "health_path": "api/health.php",
+  "requirements": { "php": "8.4", "postgresql": true },
+  "setup": {
+    "config_template": "config/config.inc.tmpl.php",
+    "config_path": "config/config.inc.php",
+    "token_placeholder": "CHANGE_ME_TOKEN",
+    "database_placeholder": "custom_example_mod",
+    "migrate_script": "bin/migrate.php",
+    "service_script": "bin/services.sh",
+    "composer_json": "composer.json"
+  },
+  "web": {
+    "public": ["api", "ui/public", "ui/assets"],
+    "front_controllers": ["api/index.php", "ui/public/index.php"],
+    "websocket": "api/v1/ws"
+  },
+  "branches": { "default": "main", "allowed": ["main"] },
+  "assets": {
+    "icon": "ui/assets/images/icon.png",
+    "banner": "ui/assets/images/icon.png"
+  }
+}

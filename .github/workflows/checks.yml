@@ -1,6 +1,7 @@
-# Checks every pull request and every push to main: PHP lint, shell syntax, migrations run
-# twice against a throwaway PostgreSQL, the mock smoke checks (including cancellation), and
-# the Windows client build for x64 and x86. No secrets, no real providers, nothing deployed.
+# Checks every pull request and every push to main. "server" and "client" check the older base:
+# PHP lint, shell syntax, migrations run twice against a throwaway PostgreSQL, the mock smoke
+# checks (including cancellation), and the Windows client build for x64 and x86. The "starter"
+# jobs check what new mods are made of. No secrets, no real providers, nothing deployed.
 # PHP's built-in server has no Apache deny rules, so web protection is checked on a real
 # install (project.ps1 deploy and doctor), not here.
 name: Checks
@@ -69,3 +70,37 @@ jobs:
       - name: Build x64 and x86
         shell: pwsh
         run: powershell -ExecutionPolicy Bypass -File client/scripts/build.ps1 -BuildRoot "$env:RUNNER_TEMP\client-build"
+
+  starter-server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: dwemer
+          POSTGRES_PASSWORD: dwemer
+          POSTGRES_DB: custom_example_mod
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U dwemer"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: starter/server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: pgsql, pdo_pgsql, mbstring, curl
+          tools: composer:v2
+          coverage: none
+      - name: Packages
+        run: composer install --no-dev --no-interaction --no-progress
+      - name: Code
+        run: php bin/check.php
+      - name: Throwaway config
+        run: sed "s/CHANGE_ME_TOKEN/ci-token-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/" config/config.inc.tmpl.php > config/config.inc.php
+      - name: Migrations, twice
+        run: php bin/migrate.php && php bin/migrate.php
