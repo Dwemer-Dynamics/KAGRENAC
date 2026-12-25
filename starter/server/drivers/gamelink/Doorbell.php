@@ -13,6 +13,7 @@ namespace Mod\Drivers\GameLink;
 
 use Mod\Lib\Logger;
 use RuntimeException;
+use Throwable;
 
 final class Doorbell {
     private const MAX_BYTES = 1048576;
@@ -70,7 +71,14 @@ final class Doorbell {
                 continue;
             }
             foreach (array_keys($read) as $id) {
-                $id === -1 ? $this->accept() : $this->receive($id);
+                try {
+                    $id === -1 ? $this->accept() : $this->receive($id);
+                } catch (Throwable $error) {
+                    Logger::exception('Doorbell', 'Connection failed', $error);
+                    if ($id !== -1) {
+                        $this->close($id);
+                    }
+                }
             }
             foreach (array_keys($write) as $id) {
                 $this->flush($id);
@@ -154,10 +162,17 @@ final class Doorbell {
         }
         $length = (int) ($headers['content-length'] ?? 0);
         $body = substr($in, $end + 4);
-        if ($length > self::MAX_BYTES || !hash_equals($this->internalKey, $headers['x-internal-key'] ?? '')) {
+        if (!hash_equals($this->internalKey, $headers['x-internal-key'] ?? '')) {
             $this->answer($id, 403, ['ok' => false, 'error' => 'forbidden']);
+        } elseif ($length < 0 || $length > self::MAX_BYTES) {
+            $this->answer($id, 400, ['ok' => false, 'error' => 'bad_request']);
         } elseif (strlen($body) >= $length) {
-            $this->handleInternal($id, (string) $path, (array) json_decode($body));
+            $decoded = $length === 0 ? [] : json_decode(substr($body, 0, $length), true);
+            if (!is_array($decoded)) {
+                $this->answer($id, 400, ['ok' => false, 'error' => 'bad_json']);
+            } else {
+                $this->handleInternal($id, (string) $path, $decoded);
+            }
         }
     }
 
@@ -197,6 +212,11 @@ final class Doorbell {
         } elseif ($this->game === null) {
             $this->answer($id, 503, ['ok' => false, 'error' => 'no_game_client']);
         } elseif ($path === '/notify') {
+            if (!is_int($body['message_id'] ?? null) || !is_string($body['request_id'] ?? null)) {
+                $this->answer($id, 400, ['ok' => false, 'error' => 'bad_request']);
+
+                return;
+            }
             $this->sendFrame($this->game, 1, (string) json_encode([
                 'type' => 'message_available', 'message_id' => $body['message_id'], 'request_id' => $body['request_id'],
             ]));
@@ -204,15 +224,21 @@ final class Doorbell {
         } elseif (count($this->pending) >= self::MAX_PENDING) {
             $this->answer($id, 503, ['ok' => false, 'error' => 'busy']);
         } else {
+            $timeout = $body['timeout_ms'] ?? null;
+            if (!is_string($body['method'] ?? null) || !is_array($body['params'] ?? null) || (!is_int($timeout) && !is_float($timeout)) || $timeout <= 0) {
+                $this->answer($id, 400, ['ok' => false, 'error' => 'bad_request']);
+
+                return;
+            }
             $rpcId = $this->nextRpcId++;
             $this->pending[$rpcId] = [
-                'caller' => $id, 'game' => $this->game, 'deadline' => microtime(true) + $body['timeout_ms'] / 1000,
+                'caller' => $id, 'game' => $this->game, 'deadline' => microtime(true) + $timeout / 1000,
             ];
             // The caller waits, so its request must not be read again.
             $this->connections[$id]['closing'] = true;
             $this->sendFrame($this->game, 1, (string) json_encode([
                 'type' => 'rpc.request', 'id' => $rpcId, 'method' => $body['method'], 'params' => $body['params'],
-                'timeout_ms' => $body['timeout_ms'],
+                'timeout_ms' => $timeout,
             ], JSON_UNESCAPED_SLASHES));
         }
     }

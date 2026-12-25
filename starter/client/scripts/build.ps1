@@ -1,7 +1,7 @@
 # Builds ExampleModClient for x64 and x86 (Release) outside the source folder.
 # Usage: powershell -ExecutionPolicy Bypass -File scripts\build.ps1 [-BuildRoot <folder>]
 param(
-    [string]$BuildRoot = (Join-Path $env:LOCALAPPDATA "DwemerDynamics\ExampleModClient\build")
+    [string]$BuildRoot = (Join-Path $env:LOCALAPPDATA "DwemerDynamics\Kagrenac\projects\example-mod\client")
 )
 $ErrorActionPreference = "Stop"
 

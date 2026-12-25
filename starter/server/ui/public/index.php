@@ -18,13 +18,13 @@ use Slim\Views\Twig;
 require __DIR__ . '/../../vendor/autoload.php';
 
 // The server may sit below any address, such as /ExampleModServer/server/ui/public.
-$base = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/');
-$root = dirname($base, 2);
+$base = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])), '/');
+$root = rtrim(str_replace('\\', '/', dirname($base, 2)), '/');
 $twig = Twig::create(__DIR__ . '/../templates', ['strict_variables' => true]);
 $twig->getEnvironment()->addGlobal('nav', require __DIR__ . '/../nav.php');
 $twig->getEnvironment()->addGlobal('base', $base);
-$twig->getEnvironment()->addGlobal('assets', rtrim($root, '/') . '/ui/assets');
-$twig->getEnvironment()->addGlobal('api', rtrim($root, '/') . '/api/v1/ui');
+$twig->getEnvironment()->addGlobal('assets', $root . '/ui/assets');
+$twig->getEnvironment()->addGlobal('api', $root . '/api/v1/ui');
 
 $app = AppFactory::create();
 $app->setBasePath($base);
@@ -49,7 +49,8 @@ $errors->setDefaultErrorHandler(function (Request $request, Throwable $error) us
 
     return $twig->render($app->getResponseFactory()->createResponse($status), 'pages/error.twig', ['title' => $title, 'message' => $message]);
 });
-header("Content-Security-Policy: default-src 'self'; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'");
+header("Content-Security-Policy: default-src 'self'; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'");
+header('X-Frame-Options: DENY');
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
 header('Cache-Control: no-store');

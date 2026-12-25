@@ -40,6 +40,8 @@ final class MemoryManager {
         }
         $settings = Settings::resolve($npc);
         $last = end($lines);
+        $gameTimes = array_values(array_filter(array_column($lines, 'game_time'), fn (mixed $time) => $time !== null));
+        $gameTime = $gameTimes === [] ? null : max($gameTimes);
         $raw = '';
         $summary = '';
         try {
@@ -54,7 +56,7 @@ final class MemoryManager {
             $summary = trim((string) preg_replace('/[\x00-\x20\x7F]+/', ' ', mb_substr($raw, 0, self::MAX_SUMMARY)));
         } finally {
             // An empty summary is stored on failure or empty output too, so the same lines are never sent to a model again.
-            HistoryDAO::addMemory((int) $npc->id(), $next['player_name'], $summary, $last['game_time'], $last['id']);
+            HistoryDAO::addMemory((int) $npc->id(), $next['player_name'], $summary, $gameTime, $last['id']);
         }
 
         return true;

@@ -1,7 +1,6 @@
 # Getting Started
 
-From a fresh copy to the first conversation in the game. The numbers match the stages in [PROJECT.md](../PROJECT.md).
-Write down the state there as you go.
+From a fresh copy to the first conversation in the game. Track your progress in [PROJECT.md](../PROJECT.md) as you go.
 
 ## Before You Start
 

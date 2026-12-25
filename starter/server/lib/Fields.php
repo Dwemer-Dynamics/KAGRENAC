@@ -10,6 +10,8 @@ declare(strict_types=1);
 namespace Mod\Lib;
 
 final class Fields {
+    public const MAX_ID = 2147483647;
+
     /**
      * @param array<string, mixed> $values The decoded JSON object.
      * @param string $prefix Where the object sits in the request, for error messages, such as "npc.".

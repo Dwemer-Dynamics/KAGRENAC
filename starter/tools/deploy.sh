@@ -79,7 +79,7 @@ app_git -C "$source" fetch --quiet --no-tags "$work/source.bundle" "+HEAD:refs/i
 mapfile -t manifest < <(app_git -C "$source" show "$commit:server/dwemer-mod.json" | python3 -c '
 import json, sys
 m = json.load(sys.stdin)
-print(m["id"]); print(m["branches"]["default"]); print(m["setup"]["config_path"]); print(m["schema_version"])')
+print(m["id"]); print((m.get("branches") or {}).get("default", "main")); print(m["setup"]["config_path"]); print(m["schema_version"])')
 [ "${manifest[0]:-}" = "$id" ] && [ ${#manifest[@]} -eq 4 ] || fail "server/dwemer-mod.json of that commit does not belong to $id."
 [ "${manifest[3]}" = 1 ] || fail "This commit is a release (schema_version 2 in server/dwemer-mod.json). Deploy your main branch."
 branch=${manifest[1]}

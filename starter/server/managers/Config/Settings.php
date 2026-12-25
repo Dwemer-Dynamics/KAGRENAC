@@ -20,10 +20,13 @@ final class Settings {
     private function __construct(private readonly array $values) {
     }
 
-    /** Returns the settings for one NPC, or the common ones without an NPC. */
+    /** Returns the settings for one NPC, or the global ones when no NPC is given. */
     public static function resolve(?Npc $npc = null): self {
-        $profile = $npc?->profile() ?? ProfileDAO::all()[0];
-        $stored = SettingDAO::forScopes($profile->id(), $npc?->id());
+        if ($npc === null) {
+            return new self(SettingDAO::forScopes(null, null)['global'] + SettingRegistry::defaults());
+        }
+        $profile = $npc->profile() ?? ProfileDAO::all()[0];
+        $stored = SettingDAO::forScopes($profile->id(), $npc->id());
 
         return new self($stored['npc'] + $stored['profile'] + $stored['global'] + SettingRegistry::defaults());
     }
@@ -80,7 +83,7 @@ final class Settings {
     /** Reads one value with the checks of its type. */
     private static function read(Fields $form, string $name, array $setting): mixed {
         if ($setting['type'] === 'connector') {
-            $id = $form->integer($name, 1, PHP_INT_MAX);
+            $id = $form->integer($name, 1, Fields::MAX_ID);
             if (ConnectorDAO::find($id)?->kind() !== $setting['kind']) {
                 throw ApiError::badRequest("{$setting['label']}: this connector does not exist.");
             }

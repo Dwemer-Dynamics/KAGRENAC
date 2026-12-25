@@ -72,7 +72,7 @@
 {% set shared %}id="{{ id }}" name="{{ name }}" data-group="values" aria-describedby="{{ id }}-help"{{ locked ? ' disabled' }}{% endset %}
 {% if setting.type == 'connector' %}
 <select {{ shared }} data-type="number">
-    {% if setting.value is null %}<option value="">Choose A Connector</option>{% endif %}
+    <option value="">None</option>
     {% for value, label in connectors[setting.kind] %}
     <option value="{{ value }}"{{ value == setting.value ? ' selected' }}>{{ label }}</option>
     {% endfor %}
