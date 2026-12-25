@@ -101,7 +101,7 @@ jobs:
       - name: Code
         run: php bin/check.php
       - name: Shell scripts
-        run: for f in bin/*.sh; do bash -n "$f" || exit 1; done
+        run: for f in bin/*.sh ../tools/*.sh; do bash -n "$f" || exit 1; done
       - name: Throwaway config
         run: sed "s/CHANGE_ME_TOKEN/ci-token-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/" config/config.inc.tmpl.php > config/config.inc.php
       - name: Migrations, twice
@@ -123,3 +123,33 @@ jobs:
       - name: Build x64 and x86
         shell: pwsh
         run: powershell -ExecutionPolicy Bypass -File starter/client/scripts/build.ps1 -BuildRoot "$env:RUNNER_TEMP\client-build"
+
+  # A mod made with project.ps1 new, with a name that needs escaping everywhere.
+  starter-new-mod:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: pgsql, pdo_pgsql, mbstring, curl
+          tools: composer:v2
+          coverage: none
+      - name: Make the mod
+        shell: pwsh
+        run: powershell -ExecutionPolicy Bypass -File scripts/project.ps1 new -Destination "$env:RUNNER_TEMP\mod" -Id ci-check -Name "Ann's Mod & Co" -ServerFolder CiCheckServer
+      - name: No placeholder left
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/mod"
+          if grep -rIniE --exclude=publish.py 'example[-_ ]?mod|example game' .; then echo "A placeholder name is left."; exit 1; fi
+      - name: Server code
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/mod/server"
+          composer install --no-dev --no-interaction --no-progress
+          php bin/check.php
+      - name: Client
+        shell: pwsh
+        run: powershell -ExecutionPolicy Bypass -File "$env:RUNNER_TEMP\mod\client\scripts\build.ps1" -BuildRoot "$env:RUNNER_TEMP\mod-build"

@@ -3,8 +3,7 @@
 This folder holds your mod's game-specific source, one folder per engine: `ports/<engine>/`.
 The template ships no game port and claims support for no game.
 
-- `project.ps1 new -Engine <engine>` records the engine in the new project's PROJECT.md and,
-  when `ports/<engine>/PLAN.md` is missing, writes a short starter plan. Qualify it with
+- Start each port with a short `ports/<engine>/PLAN.md`. Qualify it with
   [Engine planning](../docs/ENGINE_PLANNING.md) before writing port code.
 - Keep the port's sources, build route, `PLAN.md`, `game-build.json` pin and detailed
   evidence here; record the engine's facts with the

@@ -34,14 +34,15 @@ You need Windows, Git, a coding agent and the game's own mod tools.
 1. **Install [DwemerDistro](https://github.com/Dwemer-Dynamics/DwemerDistro-Installer/releases/latest), then click Update Distro.** It runs your mod's server. Follow the [installation guide](https://dwemerdynamics.com/custom-mods/installation/#InstallDistro).
 2. **Clone this repository** on Windows.
 3. **Open your coding agent** in the checkout and paste the first prompt below.
-4. **Follow [the guided setup](docs/getting-started.md).** The agent runs `project.ps1 new`, which makes your mod its own separate copy, and records progress in [PROJECT.md](PROJECT.md). You add private keys and test the result in your game.
-5. **Keep your mod on GitHub.** Create an empty repository and push your mod's copy to it.
+4. **Follow [the guided setup](docs/getting-started.md).** The agent runs `project.ps1 new`, which makes your mod its own repository with its own name and guides. Work continues there. You add private keys and test the result in your game.
+5. **Keep your mod on GitHub.** Create an empty repository and push your mod to it.
 
 ### First prompt for your coding agent
 
 ```text
-Read AGENTS.md, PROJECT.md and docs/getting-started.md. Help me build an AI mod.
+Read AGENTS.md and docs/getting-started.md. Help me build an AI mod.
 Reuse what I already told you; ask only for the missing game, starting feature and mod name.
+Make the mod with project.ps1 new, then work in that copy and follow its own AGENTS.md.
 Plan a meaningful gameplay loop and qualify the game's integration before writing port code.
 Prepare the server and providers alongside that research. Use in-game text chat by default;
 add voice if requested and speech input only if requested. Run the setup, implement, test,
@@ -61,7 +62,7 @@ New words such as *qualify*, *pair* or *Core* are explained in
 <details>
 <summary><b>For developers and coding agents</b></summary>
 
-Coding agents start with [AGENTS.md](AGENTS.md) and [PROJECT.md](PROJECT.md).
+Coding agents start with [AGENTS.md](AGENTS.md).
 
 ### Requirements
 
@@ -69,42 +70,38 @@ Coding agents start with [AGENTS.md](AGENTS.md) and [PROJECT.md](PROJECT.md).
   The full ordered list, with a check for each, is in
   [Before you start](docs/getting-started.md#before-you-start).
 - [DwemerDistro](https://dwemerdynamics.com/custom-mods/installation/#InstallDistro) for the local PHP and
-  PostgreSQL server (the code targets PHP 8.2; the distro may run any patched 8.2-8.5), with a **compatible Core** (see below). If it is missing, your agent
+  PostgreSQL server (new mods need PHP 8.4), with a **compatible Core** (see below). If it is missing, your agent
   can help you install it, but downloads nothing unless you ask; you can keep planning
   meanwhile ([details](docs/getting-started.md#before-you-start)).
 - The game's own mod tools or a qualified loader for its exact build. C++ ports and the
   console example need Visual Studio C++ tools; script or managed ports use their own tools.
-- An LLM provider for real conversations. Recommended defaults are OpenRouter Gemma for
-  dialogue, JEV for supported bounded decisions, and PocketTTS for requested voice.
-  [Provider settings](CONNECTORS.md) give the exact model IDs and alternatives.
+- An LLM provider for real conversations. Good defaults are OpenRouter
+  `google/gemma-4-31b-it` for dialogue and PocketTTS for requested voice.
 
 **Run Update Distro before your first deployment**, including after a fresh base-image
-install. It fetches Core's current `main` with the helpers guided setup needs. Core 1.0.12,
-which the current DwemerDistro installer ships, includes them; older Cores such as the
-**v1.0.8 tag** lack them. The version label alone is not a
+install. It fetches Core's current `main` with what a new mod needs: PHP 8.4, and a custom-mod helper that
+understands `composer_json` and `web` in the manifest. The version label alone is not a
 compatibility test: check the helper after updating. Deploy refuses an incompatible Core
 before installing source; do not bypass that guard. The required helper switches, checks
 and manual route are in [setup compatibility](docs/getting-started.md#before-you-start).
 
 ### What is included, and what each game needs
 
-Every mod copied from this template starts from the same server source and shared client library,
-then gets its own source repository, server, database and private pairing. The
+Every new mod starts from [`starter/`](starter/README.md), which is laid out like CHIM 4, and gets
+its own repository, name, server, database and private pairing. The
 game-side work (native input and UI, reading game state, playing voice, running actions,
 loading through the game's mod loader) is built and verified for the game you choose.
 
 | Component | Included | Evidence boundary |
 |---|---|---|
-| Server | Turns, game events, NPC bios and knowledge, history, checkpoints, optional memory, dashboard and provider connectors | Mock-mode checks are repeatable; real providers need their own test |
-| Shared C++ client | Async turns, cancellation, action handlers, text before voice, engine-free text-composer lifecycle | Builds for x64 and x86; the console simulates a game |
-| Voice | PocketTTS and supported alternatives; optional transcription | Off by default. The console saves WAVs; each game port must implement playback and requested microphone input |
+| Server | Replies that arrive line by line, game events, history and memory that follow the loaded save, settings, profiles, connectors, plugins and a dashboard | The test connectors are repeatable; real providers need their own test |
+| C++ client | Asynchronous dialogue over HTTP and WebSocket, cancellation, action handlers, answers to the server's questions | Builds for x64 and x86; the console simulates a game |
+| Voice | PocketTTS and other speech services; optional transcription | Off by default. Each game port must implement playback and requested microphone input |
 | Engine ports | A process for planning and qualifying a game integration, plus a data-only build-record contract | No game port ships with this template; each mod builds and verifies its own |
 | Install and pairing | Committed-source deploy, named server roots and private client config | Requires compatible Core; installing the server alone does not install a game plugin |
 
 The model can request allowlisted actions. Both server and client validate them; the game
 must provide a real handler and observe its outcome. A returned action is not proof it ran.
-JEV's shipped `decision.php` contract selects an answering NPC from the candidates offered
-by the game. Other decision systems need a planned, validated game-specific contract.
 
 ### How a mod is built
 
@@ -121,7 +118,15 @@ or provider-arming command. See [installed startup acceptance](docs/ENGINE_PLANN
 
 ### Directory map
 
-The repository root is the server; everything else sits beside it in one repository.
+| Path | Purpose |
+|---|---|
+| `starter/` | **What a new mod is made of**: server, client, tools and guides in CHIM 4's layout. `project.ps1 new` copies it and puts in the mod's own name. |
+| `scripts/` | `project.ps1 new` and `publish.py`; the rest is for the older base |
+| `docs/` | [Guided setup](docs/getting-started.md), [decisions](docs/MIGRATION_PLAN.md) and research; the rest is for the older base |
+| `AGENTS.md` | Rules for coding agents |
+
+Everything else is the **older base** (protocol 1, plain PHP). It stays so that mods made from it can still take fixes.
+New mods do not contain it.
 
 | Path | Purpose |
 |---|---|
@@ -130,25 +135,30 @@ The repository root is the server; everything else sits beside it in one reposit
 | `config/` | `config.example.php`; your private `config/config.php` is untracked |
 | `ui/` | Dashboard pages, styles and branding images |
 | `client/` | Shared C++ client library and console example; [client guide](client/README.md), [client rules](client/AGENTS.md) |
-| `ports/` | Your mod's game-specific source, build route and evidence in `ports/<engine>/`; see [ports/README.md](ports/README.md) |
-| `scripts/` | Setup, deployment, pairing, migrations, backup, smoke checks and content import; start with `scripts\project.ps1` |
-| `docs/` | Authoring guides: [guided setup](docs/getting-started.md), gameplay design, engine planning, recipes, engine evidence and research |
-| `AGENTS.md`, `PROJECT.md` | Rules for your coding agent; your mod's one brief, plan, status and evidence record |
+| `ports/` | Where such a mod keeps its game-specific source; see [ports/README.md](ports/README.md) |
+| `PROJECT.md` | Such a mod's brief, plan, status and evidence record |
 | Other root `*.md` | References listed below (setup, providers, protocol, dashboard, security) |
-| `dwemer-mod.json` | Server identity; generated projects get their own id and `<Name>Server` folder |
+| `dwemer-mod.json` | The older base's own identity |
 
 ### References
 
 | Need | Read |
 |---|---|
-| Start or resume a mod | [Guided setup](docs/getting-started.md), [PROJECT.md](PROJECT.md) |
+| Start a mod | [Guided setup](docs/getting-started.md) |
+| Look up anything about a new mod | [Its documentation](starter/docs/README.md): protocol, server, client, recipes, publishing |
+| See why new mods look the way they do | [Decisions](docs/MIGRATION_PLAN.md) |
+| Find modding tools for a game | [Research leads](docs/research/MODDING_TOOLS.md) |
+
+For the older base:
+
+| Need | Read |
+|---|---|
 | Design the experience | [Gameplay design](docs/GAMEPLAY_DESIGN.md), [engine planning](docs/ENGINE_PLANNING.md) |
 | Find a reference or diagnose a request | [START_HERE.md](START_HERE.md) |
 | Install, pair, update or remove | [SETUP.md](SETUP.md), [legacy launcher branch route](LAUNCHER_CUSTOM_MOD.md) |
 | Configure models and voice | [CONNECTORS.md](CONNECTORS.md) |
 | Use or extend the dashboard | [UI_GUIDE.md](UI_GUIDE.md) |
 | Implement the protocol | [PROTOCOL.md](PROTOCOL.md), [client guide](client/README.md), [architecture](docs/ARCHITECTURE.md) |
-| See the planned version 2 architecture (not implemented) | [Migration plan](docs/MIGRATION_PLAN.md), [target architecture](docs/ARCHITECTURE_V2.md), [game adapter boundary](docs/GAME_ADAPTER.md), [protocol 2 draft](docs/design/PROTOCOL_V2.md) |
 | Extend a port | [Agent playbook](docs/agent-playbook.md), [port recipes](docs/feature-recipes/PORT_RECIPES.md), [engine evidence record](docs/engine-packs/ENGINE_PACK.md) |
 | Add NPC bios and world knowledge in bulk | [Content authoring](docs/CONTENT_AUTHORING.md) |
 | Rebrand your mod | [MAKE_IT_YOURS.md](MAKE_IT_YOURS.md) |

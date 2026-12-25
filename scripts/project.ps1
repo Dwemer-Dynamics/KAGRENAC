@@ -10,28 +10,24 @@
 #   new     -Destination <full Windows path> -Id <id> -Name <name> [-Game <text>] [-Feature <text>]
 #           [-Voice <text>] [-LlmProvider <name>] [-WslDistro <name>] [-Engine <port folder>]
 #           [-InteractionMode manual|ambient|companion|operator] [-ServerFolder <Name>Server]
-#           Start a new mod: copy exactly the committed HEAD of this template (git archive; no
-#           Git history, untracked or ignored files, private config, database, build output or
-#           logs) into a new folder outside every Git checkout and web root, set the copy's own
-#           id, name and server_folder in dwemer-mod.json (default: -Name in CamelCase plus
-#           Server, so Core installs it in /var/www/html/<Name>Server; the template's project_url
-#           is left out), record the brief, paths and stage states in its
-#           PROJECT.md (with -Engine, the plan from ports/<engine>/PLAN.md), lay the copy out like
-#           CHIM 4 (server/ for the server, its docs and tools; client/ for the client and
-#           client/ports/; Markdown links rewritten to match), and run 'git init'
-#           there. It refuses an existing destination, an id already used by a deploy or build
-#           folder, and any source that is not the template. It commits nothing and never
-#           changes this checkout; review and commit the copy before its first deploy.
-#           -InteractionMode only prefills the primary mode in PROJECT.md's Gameplay design
-#           (planning text: it enables no feature, action, provider call or config).
+#           Start a new mod in the CHIM 4 layout: copy exactly the committed files of starter/
+#           (with this template's LICENSE and scripts/publish.py) into a new folder outside every
+#           Git checkout and web root, put the mod's own id, name, game and server folder in every
+#           file (default folder: -Name in CamelCase plus Server, so Core installs the mod in
+#           /var/www/html/<Name>Server), record the brief in its PROJECT.md, with -Engine add
+#           client/ports/<engine>/PLAN.md, and run 'git init' there. It refuses an existing
+#           destination, an id already used by a deploy or build folder, and any source that is
+#           not the template. It commits nothing and never changes this checkout. The copy has its
+#           own tools (tools\mod.ps1); the other commands below are for this template's own
+#           protocol 1 server and for mods made from it earlier.
+#           -InteractionMode only fills in who starts a conversation in PROJECT.md.
 #           Card identity, all optional and taken from the conversation (never invented):
 #           [-Description <one line, 300 characters>] [-Author <credit the user gave, 80 characters>]
 #           [-Icon <full path to a square PNG/JPEG>] [-Banner <full path to a landscape PNG/JPEG>].
 #           Each image must be a plain local file whose content matches its .png/.jpg/.jpeg name,
 #           at most 4 MiB and 16-4096 pixels per side; it is copied unchanged to
-#           ui/images/card-icon.<ext> or ui/images/card-banner.<ext> and named in assets. Without
-#           them the copy names no artwork (the Dashboard shows a monogram) instead of inheriting
-#           the KAGRENAC image, which stays only as the in-app navbar icon.
+#           server/ui/assets/images/card-icon.<ext> or card-banner.<ext> and named in assets.
+#           Without them the copy keeps the starter's neutral icon.
 #   doctor  Report tools, WSL distros and their state, client build, client config (no secrets)
 #           and server health (ok and service identity only). On a healthy server, probe .git/
 #           and the source folders: only HTTP 403 counts as protected; 200 is exposed and any
@@ -1529,100 +1525,64 @@ function Set-Once([string]$text, [string]$old, [string]$new, [string]$file) {
     return $text.Substring(0, $at) + $new + $text.Substring($at + $old.Length)
 }
 
-# A stage row of PROJECT.md given its state and latest evidence; the row must still be blank.
-function Set-Stage([string]$text, [string]$stage, [string]$state, [string]$evidence) {
-    $lines = $text.Split("`n")
-    $hits = @(for ($i = 0; $i -lt $lines.Count; $i++) { if ($lines[$i].StartsWith("| $stage ") -and $lines[$i].EndsWith("| not started | |")) { $i } })
-    if ($hits.Count -ne 1) { throw "The template's PROJECT.md has no single blank stage row '$stage'; new stopped before writing it." }
-    $line = $lines[$hits[0]]
-    $lines[$hits[0]] = $line.Substring(0, $line.Length - "| not started | |".Length) + "| $state |" + $(if ($evidence) { " $evidence |" } else { " |" })
-    return $lines -join "`n"
+# The state cell of a stage row in PROJECT.md; the row must still be untouched.
+function Set-Stage([string]$text, [string]$stage, [string]$state) {
+    $pattern = "(?m)^(\| $([regex]::Escape($stage)) [^|\n]* \|) not started \|$"
+    if ([regex]::Matches($text, $pattern).Count -ne 1) { throw "The starter's PROJECT.md has no single untouched stage row '$stage'; new stopped before writing it." }
+    return [regex]::Replace($text, $pattern, { param($m) "$($m.Groups[1].Value) $state |" })
 }
 
-# The reference plan in ports/<engine>/PLAN.md at $head: its action names, and its plan rows with
-# links rewritten from the port folder to the repository root.
-function Get-EnginePlan([string]$head) {
-    $lines = @()
-    $null = Invoke-Native { & git -C $repo cat-file -e "$($head):ports/$Engine/PLAN.md" 2>$null }
-    if ($LASTEXITCODE -ne 0) { return $null }
-    $lines = Invoke-RepoGit @("show", "$($head):ports/$Engine/PLAN.md")
-    $base = New-Object System.Uri "http://repo/ports/$Engine/"
-    $rows = New-Object System.Collections.Generic.List[string]
-    $actions = @()
-    $inTable = $false
-    foreach ($line in $lines) {
-        if ($line -cmatch '^Actions: ([A-Za-z0-9_, ]+)$') { $actions = @($Matches[1].Split(",") | ForEach-Object { $_.Trim() }) }
-        if ($line -ceq "| Part | Plan | Fact (citation) or Unknown |") { $inTable = $true; continue }
-        if (-not $inTable -or $line -ceq "|---|---|---|") { continue }
-        if (-not $line.StartsWith("| ")) { $inTable = $false; continue }
-        $rows.Add([regex]::Replace($line, '\]\(([^)#:]+)(#[^)]*)?\)', {
-            param($m)
-            $target = New-Object System.Uri ($base, $m.Groups[1].Value)
-            "](" + $target.AbsolutePath.TrimStart('/') + $m.Groups[2].Value + ")"
-        }))
+# Extracts $spec (a commit or tree, and optional paths) into $dest and checks that exactly
+# $expected files arrived. Nothing but committed files can reach the new project this way.
+function Expand-Committed([string[]]$spec, [string[]]$expected, [string]$dest, [string]$tarExe) {
+    $temp = Join-Path ([System.IO.Path]::GetTempPath()) ("kagrenac-new-" + [System.Guid]::NewGuid().ToString("N"))
+    $null = [System.IO.Directory]::CreateDirectory($temp)
+    $tar = Join-Path $temp "source.tar"
+    try {
+        $null = Invoke-Native { & git -C $repo archive --format=tar -o $tar @spec }
+        if ($LASTEXITCODE -ne 0) { throw "git archive failed (exit $LASTEXITCODE)." }
+        $entries = @(Invoke-Native { & $tarExe -tf $tar })
+        if ($LASTEXITCODE -ne 0) { throw "tar could not list the archive (exit $LASTEXITCODE)." }
+        $files = @($entries | Where-Object { -not $_.EndsWith("/") })
+        if ($files.Count -ne $expected.Count -or @(Compare-Object -CaseSensitive $files $expected).Count -gt 0) {
+            throw "The archive does not hold exactly the $($expected.Count) committed files."
+        }
+        $null = Invoke-Native { & $tarExe -xf $tar -C $dest }
+        if ($LASTEXITCODE -ne 0) { throw "Unpacking into $dest failed (tar exit $LASTEXITCODE)." }
+        foreach ($file in $expected) {
+            if (-not (Test-Path -LiteralPath (Join-Path $dest $file.Replace('/', '\')) -PathType Leaf)) { throw "$file is missing after unpacking into $dest." }
+        }
+    } finally {
+        if ([System.IO.File]::Exists($tar)) { [System.IO.File]::Delete($tar) }
+        [System.IO.Directory]::Delete($temp)
     }
-    if ($actions.Count -gt 0 -and -not (Test-ActionNames $actions)) { throw "ports/$Engine/PLAN.md has an invalid Actions line." }
-    return @{ Rows = $rows; Actions = $actions }
 }
 
-# Where a template path lands in a new mod: client/ stays, ports/ moves under client/, .github/
-# and .gitattributes stay at the root, and everything else moves into server/.
-function Get-SplitPath([string]$path) {
-    if ($path -cmatch '^(client|\.github)(/|$)' -or $path -ceq ".gitattributes") { return $path }
-    if ($path -cmatch '^ports(/|$)') { return "client/" + $path }
-    return "server/" + $path
-}
-
-# Turns the unpacked copy at $dest into CHIM 4's client/server layout: relative Markdown links are
-# rewritten for the new places first, then each top-level entry moves and a root README is added.
-function Convert-ToSplitLayout([string]$dest, [string]$name) {
+# Gives the copy at $dest its own names: every placeholder of starter/ in one pass, so a name that
+# contains another placeholder is never replaced twice. Third-party files and images stay as they are.
+function Set-ProjectNames([string]$dest, [System.Collections.IDictionary]$names) {
     $utf8 = New-Object System.Text.UTF8Encoding($false)
-    foreach ($file in @(Get-ChildItem -LiteralPath $dest -Recurse -File -Filter "*.md")) {
-        $rel = $file.FullName.Substring($dest.Length + 1).Replace('\', '/')
-        $dir = $(if ($rel.Contains("/")) { $rel.Substring(0, $rel.LastIndexOf("/") + 1) } else { "" })
-        $newDir = (Get-SplitPath $rel).Substring(0, (Get-SplitPath $rel).LastIndexOf("/") + 1)
+    $pattern = ($names.Keys | ForEach-Object { [regex]::Escape($_) }) -join "|"
+    foreach ($file in @(Get-ChildItem -LiteralPath $dest -Recurse -File -Force)) {
+        if ($file.FullName -match '\\third_party\\|\\composer\.lock$|\.(png|jpe?g)$') { continue }
+        $html = $file.Extension -ceq ".twig"
         $text = [System.IO.File]::ReadAllText($file.FullName, $utf8)
-        $updated = [regex]::Replace($text, '\]\(([^)\s#]+)(#[^)\s]*)?\)', {
+        $updated = [regex]::Replace($text, $pattern, {
             param($m)
-            $target = $m.Groups[1].Value
-            if ($target -cmatch '^([A-Za-z][A-Za-z0-9+.-]*:|/)') { return $m.Value }
-            $abs = [System.Uri]::UnescapeDataString((New-Object System.Uri ((New-Object System.Uri "http://r/$dir"), $target)).AbsolutePath.TrimStart('/'))
-            if (-not $abs -or -not (Test-Path -LiteralPath (Join-Path $dest $abs.TrimEnd('/').Replace('/', '\')))) { return $m.Value }
-            $moved = (New-Object System.Uri "http://r/$newDir").MakeRelativeUri((New-Object System.Uri ("http://r/" + (Get-SplitPath $abs)))).OriginalString
-            return "](" + $(if ($moved) { $moved } else { "./" }) + $m.Groups[2].Value + ")"
+            if ($html) { [System.Net.WebUtility]::HtmlEncode($names[$m.Value]) } else { $names[$m.Value] }
         })
         if ($updated -cne $text) { [System.IO.File]::WriteAllText($file.FullName, $updated, $utf8) }
     }
-    $workflow = Join-Path $dest ".github\workflows\checks.yml"
-    if (Test-Path -LiteralPath $workflow -PathType Leaf) {
-        $text = [System.IO.File]::ReadAllText($workflow, $utf8)
-        $eol = $(if ($text.Contains("`r`n")) { "`r`n" } else { "`n" })
-        $text = Set-Once $text "  server:$eol    runs-on: ubuntu-latest$eol" "  server:$eol    runs-on: ubuntu-latest$eol    defaults:$eol      run:$eol        working-directory: server$eol" ".github/workflows/checks.yml"
-        [System.IO.File]::WriteAllText($workflow, $text, $utf8)
-    }
-    $server = Join-Path $dest "server"
-    if (Test-Path -LiteralPath $server) { throw "The template has a top-level server entry; new cannot lay out the copy." }
-    $null = [System.IO.Directory]::CreateDirectory($server)
-    foreach ($item in @(Get-ChildItem -LiteralPath $dest -Force | Where-Object { $_.Name -cne "server" })) {
-        $target = Get-SplitPath $item.Name
-        if ($target -ceq $item.Name) { continue }
-        Move-Item -LiteralPath $item.FullName -Destination (Join-Path $dest $target.Replace('/', '\'))
-    }
-    [System.IO.File]::WriteAllText((Join-Path $dest "README.md"), ("# $name`n`n$name is an AI mod made with KAGRENAC AI Mod Maker. This repository holds both halves:`n`n" +
-        "| Folder | Holds |`n| --- | --- |`n" +
-        "| [``client/``](client/) | The game client: KagrenacClient, and the game-side ports in ``client/ports/``. Start with [client/README.md](client/README.md). |`n" +
-        "| [``server/``](server/) | The PHP server and dashboard that DwemerDistro serves from ``server/``, plus the project's docs and tools. Start with [server/README.md](server/README.md) and [server/PROJECT.md](server/PROJECT.md). |`n`n" +
-        "Each folder has its own ``AGENTS.md`` and ``.gitignore``. Client and server change together: a client change that needs a new server route lands in the same pull request.`n"), $utf8)
 }
 
 # new: see the usage at the top. Everything is checked before the destination is created.
 function Invoke-New {
     if (-not $Destination -or -not $Id -or -not $Name) { throw "new needs -Destination <full Windows path>, -Id <id> and -Name <name>." }
-    if (-not (Test-ProjectId $Id) -or $Id -ceq "example-server") { throw "-Id must be the new mod's own id: 3-32 lowercase letters, digits and single hyphens, not example-server." }
-    if ($Name -cnotmatch '^[^\x00-\x1f\x7f"\\|<>`]{1,64}\z' -or $Name.Trim() -cne $Name) { throw "-Name must be 1-64 characters without control characters, quotes, backslashes, backticks, '|', '<' or '>', and no space at either end." }
+    if (-not (Test-ProjectId $Id) -or @("example-server", "example-mod") -ccontains $Id) { throw "-Id must be the new mod's own id: 3-32 lowercase letters, digits and single hyphens, not example-server or example-mod." }
+    if ($Name -cnotmatch '^[^\x00-\x1f\x7f"\\|<>`]{1,60}\z' -or $Name.Trim() -cne $Name) { throw "-Name must be 1-60 characters without control characters, quotes, backslashes, backticks, '|', '<' or '>', and no space at either end." }
     foreach ($field in @(@("Game", $Game), @("Feature", $Feature), @("Voice", $Voice), @("LlmProvider", $LlmProvider))) { Test-BriefText $field[0] $field[1] }
     if ($WslDistro -and $WslDistro -cnotmatch '^[A-Za-z0-9._-]{1,64}\z') { throw "-WslDistro must be made of A-Z a-z 0-9 . _ -" }
-    if ($Engine -and $Engine -cnotmatch '^[a-z0-9][a-z0-9-]{0,39}\z') { throw "-Engine must be a port folder name for ports/: 1-40 lowercase letters, digits and hyphens, such as my-engine." }
+    if ($Engine -and $Engine -cnotmatch '^[a-z0-9][a-z0-9-]{0,39}\z') { throw "-Engine must be a folder name for client/ports/: 1-40 lowercase letters, digits and hyphens, such as my-engine." }
     # The direct /var/www/html folder Core installs this mod in; Core still refuses one that exists.
     $folderName = $(if ($ServerFolder) { $ServerFolder } else { ConvertTo-ServerFolder $Name })
     if (-not (Test-ServerFolder $folderName)) {
@@ -1647,17 +1607,16 @@ function Invoke-New {
     if (-not ($template -is [System.Management.Automation.PSCustomObject] -and [string]$template.id -ceq "example-server")) {
         throw "new copies only the template (manifest id example-server at HEAD); this checkout is already a project of its own."
     }
-    if ($Name -ceq [string]$template.name) { throw "-Name must be the new mod's own name, not the template's." }
-    $plan = $(if ($Engine) { Get-EnginePlan $head } else { $null })
+    if (@([string]$template.name, "Example Mod") -ccontains $Name) { throw "-Name must be the new mod's own name, not the template's." }
     $dest = Resolve-NewDestination
     foreach ($used in @("deploy\$Id", "projects\$Id")) {
         $path = Join-Path $env:LOCALAPPDATA "DwemerDynamics\Kagrenac\$used"
         if ([int](New-Object System.IO.DirectoryInfo $path).Attributes -ne -1) { throw "Refusing -Id ${Id}: $path already exists, so another project has used that id. Choose another id." }
     }
 
-    # Only plain tracked files at HEAD are copied, and none that is private, a database, a log or output.
+    # Only plain tracked files of starter/ at HEAD are copied, and none that is private, a database, a log or output.
     $tracked = New-Object System.Collections.Generic.List[string]
-    foreach ($line in (Invoke-RepoGit @("-c", "core.quotePath=false", "ls-tree", "-r", "--full-tree", "HEAD"))) {
+    foreach ($line in (Invoke-RepoGit @("-c", "core.quotePath=false", "ls-tree", "-r", "$($head):starter"))) {
         if ($line -cnotmatch '^(100644|100755) blob [0-9a-f]{40}\t([^"\t]+)$') { throw "HEAD tracks an entry new does not copy (a link, submodule or quoted name): '$(Get-Printable $line)'. Nothing was created." }
         $path = $Matches[2]
         if ($path -cmatch '(^|/)(config/config\.php|config\.json|\.env)$|\.(log|sqlite3?|db|dump|bundle|pem|key|pfx|p12)$|(^|/)(\.git|build|out|node_modules|vendor)/') {
@@ -1668,156 +1627,108 @@ function Invoke-New {
     $pending = Invoke-RepoGit @("status", "--porcelain", "--untracked-files=all")
     if ($pending.Count -gt 0) { Say "WARN" "$($pending.Count) uncommitted or untracked path(s) in this checkout are not copied; new copies only commit $head." }
 
-    $temp = Join-Path ([System.IO.Path]::GetTempPath()) ("kagrenac-new-" + [System.Guid]::NewGuid().ToString("N"))
-    $null = [System.IO.Directory]::CreateDirectory($temp)
-    $tar = Join-Path $temp "source.tar"
-    try {
-        $null = Invoke-Native { & git -C $repo archive --format=tar -o $tar HEAD }
-        if ($LASTEXITCODE -ne 0) { throw "git archive failed (exit $LASTEXITCODE). Nothing was created." }
-        $entries = @(Invoke-Native { & $tarExe -tf $tar })
-        if ($LASTEXITCODE -ne 0) { throw "tar could not list the archive (exit $LASTEXITCODE). Nothing was created." }
-        $files = @($entries | Where-Object { -not $_.EndsWith("/") } | Sort-Object -CaseSensitive)
-        $expected = @($tracked | Sort-Object -CaseSensitive)
-        if ($files.Count -ne $expected.Count -or @(Compare-Object -CaseSensitive $files $expected).Count -gt 0) {
-            throw "The archive of $head does not hold exactly its $($expected.Count) tracked files. Nothing was created."
-        }
-        if ([int](New-Object System.IO.DirectoryInfo $dest).Attributes -ne -1) { throw "Refusing -Destination: $dest appeared while new was checking. Nothing was written there." }
-        $null = [System.IO.Directory]::CreateDirectory($dest)
-        $null = Invoke-Native { & $tarExe -xf $tar -C $dest }
-        $unpacked = @(Get-ChildItem -LiteralPath $dest -Recurse -File -Force).Count
-        if ($LASTEXITCODE -ne 0 -or $unpacked -ne $expected.Count) {
-            throw "Unpacking into $dest failed (tar exit $LASTEXITCODE, $unpacked of $($expected.Count) files). new does not delete folders; remove $dest yourself and run new again."
-        }
-    } finally {
-        if ([System.IO.File]::Exists($tar)) { [System.IO.File]::Delete($tar) }
-        [System.IO.Directory]::Delete($temp)
-    }
+    if ([int](New-Object System.IO.DirectoryInfo $dest).Attributes -ne -1) { throw "Refusing -Destination: $dest appeared while new was checking. Nothing was written there." }
+    $null = [System.IO.Directory]::CreateDirectory($dest)
 
     $utf8 = New-Object System.Text.UTF8Encoding($false)
     $date = (Get-Date).ToString("yyyy-MM-dd")
     $short = $head.Substring(0, 12)
+    $prefix = $folderName.Substring(0, $folderName.Length - "Server".Length)
+    # "My Game 2, store edition, with a loader" is a fine brief, but the copy's texts need only the game itself.
+    $gameName = $(if ($Game) { ($Game -split '[,;(]')[0].Trim() } else { "" })
+    if (-not $gameName) { $gameName = "your game" }
     try {
-        $manifestPath = Join-Path $dest "dwemer-mod.json"
+        Expand-Committed @("$($head):starter") $tracked.ToArray() $dest $tarExe
+        # The card's own values are written as JSON first; the placeholders elsewhere follow.
+        $manifestPath = Join-Path $dest "server\dwemer-mod.json"
+        $cardDescription = $(if ($Description) { $Description } else { "AI NPCs for $gameName." })
+        $cardAuthor = $(if ($Author) { ",`n  `"author`": " + (ConvertTo-Json -InputObject $Author) } else { "" })
         $text = [System.IO.File]::ReadAllText($manifestPath, $utf8)
-        $text = Set-Once $text '"id": "example-server"' "`"id`": `"$Id`"" "dwemer-mod.json"
-        $text = Set-Once $text "`"name`": `"$($template.name)`"" "`"name`": `"$Name`"" "dwemer-mod.json"
-        # Without -Description a generic line marks the description as still to be written (check warns about it).
-        $cardDescription = $(if ($Description) { $Description } else { "$Name, an AI mod made with KAGRENAC AI Mod Maker." })
-        $text = Set-Once $text "`"description`": `"$($template.description)`"" "`"description`": $(ConvertTo-Json -InputObject $cardDescription)" "dwemer-mod.json"
-        $eol = $(if ($text.Contains("`r`n")) { "`r`n" } else { "`n" })
-        if ($Author) { $text = Set-Once $text "`"name`": `"$Name`",$eol" "`"name`": `"$Name`",$eol  `"author`": $(ConvertTo-Json -InputObject $Author),$eol" "dwemer-mod.json" }
-        # The template's KAGRENAC card art is not this mod's: only images given here are named, else none (a neutral monogram).
-        $assetsText = ",$eol  `"assets`": {$eol    `"icon`": `"ui/images/kagrenac.png`",$eol    `"banner`": `"ui/images/kagrenac.png`"$eol  }"
+        $text = Set-Once $text '"description": "AI NPCs for Example Game."' "`"description`": $(ConvertTo-Json -InputObject $cardDescription)$cardAuthor" "server/dwemer-mod.json"
         $artPaths = [ordered]@{}
-        foreach ($key in $art.Keys) { $artPaths[$key] = "ui/images/card-$key" + $art[$key].Extension.ToLowerInvariant() }
-        $text = Set-Once $text $assetsText $(if ($artPaths.Count -eq 0) { "" } else {
-            ",$eol  `"assets`": {$eol" + (@($artPaths.Keys | ForEach-Object { "    `"$_`": `"$($artPaths[$_])`"" }) -join ",$eol") + "$eol  }" }) "dwemer-mod.json"
         foreach ($key in $art.Keys) {
-            $target = Join-Path $dest $artPaths[$key].Replace('/', '\')
+            $artPaths[$key] = "ui/assets/images/card-$key" + $art[$key].Extension.ToLowerInvariant()
+            $target = Join-Path $dest ("server\" + $artPaths[$key].Replace('/', '\'))
             [System.IO.File]::Copy($art[$key].FullName, $target, $false)
             if ((Get-FileSha256Hex $target) -cne (Get-FileSha256Hex $art[$key].FullName)) { throw "The copy of the $key image did not match its source." }
+            $text = Set-Once $text "`"$key`": `"ui/assets/images/icon.png`"" "`"$key`": `"$($artPaths[$key])`"" "server/dwemer-mod.json"
         }
-        $text = Set-Once $text "`"id`": `"$Id`",$eol" "`"id`": `"$Id`",$eol  `"server_folder`": `"$folderName`",$eol" "dwemer-mod.json"
-        # The template's own page is not this mod's; project_url is optional and added once the mod has one.
-        $text = Set-Once $text "  `"project_url`": `"$($template.project_url)`",$eol" "" "dwemer-mod.json"
         [System.IO.File]::WriteAllText($manifestPath, $text, $utf8)
-        $saved = [System.IO.File]::ReadAllText($manifestPath, $utf8) | ConvertFrom-Json
-        if ([string]$saved.id -cne $Id -or [string]$saved.name -cne $Name -or [string]$saved.server_folder -cne $folderName -or $null -ne $saved.project_url) {
-            throw "dwemer-mod.json did not read back with id $Id, name $Name, server_folder $folderName and no project_url."
-        }
-        $savedAssets = @(if ($saved.assets -is [System.Management.Automation.PSCustomObject]) { $saved.assets.PSObject.Properties | ForEach-Object { "$($_.Name)=$($_.Value)" } })
-        if ([string]$saved.description -cne $cardDescription -or [string]$saved.author -cne $Author -or
-            ($savedAssets -join ";") -cne (@($artPaths.Keys | ForEach-Object { "$_=$($artPaths[$_])" }) -join ";")) {
-            throw "dwemer-mod.json did not read back with the card description, author and artwork given."
+        if ($art["icon"]) {
+            # The dashboard shows the same icon as the card.
+            $shell = Join-Path $dest "server\ui\templates\shell.twig"
+            [System.IO.File]::WriteAllText($shell, [System.IO.File]::ReadAllText($shell, $utf8).Replace("/images/icon.png", "/images/" + $artPaths["icon"].Split('/')[-1]), $utf8)
         }
 
         $projectPath = Join-Path $dest "PROJECT.md"
         $text = [System.IO.File]::ReadAllText($projectPath, $utf8)
+        $card = @($(if ($Description) { "description set" } else { "description still generic" }),
+            $(if ($Author) { "author $Author" } else { "no author" }),
+            $(if ($art.Count -gt 0) { "artwork " + (@($artPaths.Values) -join ", ") + ", source and license not recorded yet" } else { "neutral artwork" })) -join "; "
         $brief = [ordered]@{
-            "Game, version and modding tools" = $Game
-            "Starting feature (new companion or existing NPC, and what it does)" = $Feature
+            "Game, version, mod tools" = $Game
+            "Starting feature" = $Feature
             "Mod name" = $Name
-            "Project id and name in ``dwemer-mod.json`` (own values, set before deploy)" = "``$Id``, $Name"
-            "Voice (none, or PocketTTS replies; speech input only if asked: Parakeet push-to-talk into the editable draft)" = $Voice
-            "LLM provider (name only)" = $LlmProvider
-            "DwemerDistro (the one WSL distro name)" = $WslDistro
-            "Dashboard card: description, author credit, icon and banner with their source and licence (from the conversation; none is fine)" = $(
-                if ($Description -or $Author -or $art.Count -gt 0) {
-                    @($(if ($Description) { "description set" } else { "description still generic" }),
-                      $(if ($Author) { "author $Author" } else { "no author credit" }),
-                      $(if ($art.Count -gt 0) { "artwork " + (@($artPaths.Values) -join ", ") + "; source and licence: not recorded yet" } else { "no artwork (monogram)" })) -join "; "
-                } else { "" })
+            "Voice" = $Voice
+            "Language model provider" = $LlmProvider
+            "DwemerDistro name" = $WslDistro
+            "Card: description, author, artwork with source and license" = $card
+            # Planning text only: the mode turns nothing on.
+            "Who starts it: the player, the world, a companion, a reporter" = @{
+                manual = "The player starts each exchange"
+                ambient = "The world: short remarks on game events, with a pause between them"
+                companion = "A companion: the player talks and gives orders, and the companion reacts to game events"
+                operator = "A reporter: the player asks for reports, or a game event brings a short one"
+            }[$InteractionMode]
         }
         foreach ($question in $brief.Keys) {
-            if ($brief[$question]) { $text = Set-Once $text "| $question | |" "| $question | $($brief[$question]) |" "PROJECT.md" }
-        }
-        # Planning text only: the mode enables nothing; the agent fills the other Gameplay design rows.
-        if ($InteractionMode) {
-            $mode = @{
-                manual = "manual: the player starts each exchange"
-                ambient = "ambient/social: automatic and bounded; one NPC remarks on a fixed game event (event.php respond true, trigger and cooldown owned by the port), or NPCs talk among themselves if the brief asks for that (needs the planned participant contract)"
-                companion = "companion: the player talks and gives orders, plus bounded reactions to game events"
-                operator = "operator: the player asks for reports and gives orders, or a fixed game event prompts a bounded report (event.php respond true)"
-            }[$InteractionMode]
-            $label = "Interaction mode (manual, ambient/social, companion or operator; a mix is fine)"
-            $text = Set-Once $text "| $label | |" "| $label | $mode (primary, from project.ps1 new; the agent records any mix) |" "PROJECT.md"
+            if ($brief[$question]) { $text = Set-Once $text "| $question |  |" "| $question | $($brief[$question]) |" "PROJECT.md" }
         }
         $missing = @(foreach ($field in @(@("game", $Game), @("starting feature", $Feature))) { if (-not $field[1]) { $field[0] } })
-        $text = Set-Stage $text "1." $(if ($missing.Count -eq 0) { "done" } else { "in progress: " + ($missing -join " and ") + " missing" }) "$date, source: brief given to project.ps1 new"
-        if ($plan) {
-            foreach ($row in $plan.Rows) {
-                $part = $row.Substring(2, $row.IndexOf(" | ", 2) - 2)
-                $text = Set-Once $text "| $part | | |" $row "PROJECT.md"
-            }
-            if ($text.Contains(" | | |`n")) { throw "ports/$Engine/PLAN.md does not fill every plan row of the template's PROJECT.md." }
-            # A copied reference plan is only a starting point: the agent checks each row against the
-            # starting feature and marks the stage done itself. Stages 3 to 5 do not wait for it.
-            $text = Set-Stage $text "2." "in progress: reference plan copied, not yet checked against the starting feature; the agent fills the Gameplay design, revises each plan row that differs, then marks this done" "$date, source: reference plan from ports/$Engine/PLAN.md, not checked against this brief or verified in game"
-        } elseif ($Engine) {
-            $text = Set-Stage $text '2.' 'not started: survey the installed game and qualify the integration before mod code' "$date, source: no reference plan for $Engine; follow docs/ENGINE_PLANNING.md"
-            $port = Join-Path $dest "ports\$Engine"
-            [void][System.IO.Directory]::CreateDirectory($port)
-            [System.IO.File]::WriteAllText((Join-Path $port 'PLAN.md'),
-                "# $Engine integration plan`n`nNo reference plan ships for this engine. Start with [Engine planning](../../docs/ENGINE_PLANNING.md).`n`nRecord the installed build, loader, documented hooks, save/offline strategy, selected architecture, unknowns and first acceptance test here. No game support or action is qualified yet.`n", $utf8)
+        $text = Set-Stage $text "1." $(if ($missing.Count -eq 0) { "done" } else { "in progress: " + ($missing -join " and ") + " missing" })
+        if ($Voice -match '^(none|no|not wanted)$') { $text = Set-Stage $text "5." "not wanted" }
+        if ($Engine) {
+            $text = $text.Replace("client/ports/<engine>/", "client/ports/$Engine/")
+            $port = Join-Path $dest "client\ports\$Engine"
+            $null = [System.IO.Directory]::CreateDirectory($port)
+            [System.IO.File]::WriteAllText((Join-Path $port "PLAN.md"), "# $Engine Plan`n`n" +
+                "[Game integration](../../../docs/game-integration.md) says what goes in here: the installed build, the loader, the hooks and`n" +
+                "their documentation, how saves behave, what is unknown, and the first test. Nothing is proven yet.`n", $utf8)
         }
-        $text = Set-Stage $text "3." "in progress: own id set; commit, then deploy" ""
-        if ($Voice -match '^(none|no|not wanted)$') { $text = Set-Stage $text "5." "not wanted" "$date, source: brief" }
-        if ($plan -and $plan.Actions.Count -gt 0) {
-            $row = "| 6d. Action ``<name>`` (one row per action) | in-game: that action's own check; a broad `"it works`" does not count | not started | |"
-            $text = Set-Once $text $row (($plan.Actions | ForEach-Object { $row.Replace("``<name>`` (one row per action)", "``$_``") }) -join "`n") "PROJECT.md"
-        }
-        $text = Set-Once $text ("Everything built or private stays outside this repository and every web root. ``<id>`` is the`n" +
-            "id in ``dwemer-mod.json``; the template itself keeps the client build in`n" +
-            "``%LOCALAPPDATA%\DwemerDynamics\KagrenacClient\build``.") "Everything built or private stays outside this repository and every web root." "PROJECT.md"
-        $text = Set-Once $text "database ``custom_<id>`` with ``-`` as ``_``" "database ``custom_$($Id.Replace('-', '_'))``" "PROJECT.md"
-        $text = Set-Once $text "``/var/www/html/<server_folder>`` (``server_folder`` in ``dwemer-mod.json``; a copy without it: ``/var/www/html/custom-mods/<id>``; Core's registry entry is what counts)" "``/var/www/html/$folderName`` (``server_folder`` in ``dwemer-mod.json``)" "PROJECT.md"
-        $start = $text.IndexOf("`n## Paths`n", [System.StringComparison]::Ordinal)
-        $end = $text.IndexOf("`n## Decisions`n", [System.StringComparison]::Ordinal)
-        if ($start -lt 0 -or $end -lt $start) { throw "The template's PROJECT.md has no Paths section before Decisions." }
-        $paths = $text.Substring($start, $end - $start).Replace("<id>", $Id)
-        if ($Engine) { $paths = $paths.Replace("<engine>", $Engine) }
-        $text = $text.Substring(0, $start) + $paths + $text.Substring($end)
-        $text = Set-Once $text "| Date | Decision | Reason |`n|---|---|---|`n" ("| Date | Decision | Reason |`n|---|---|---|`n" +
-            "| $date | Started from KAGRENAC AI Mod Maker commit $short with ``project.ps1 new`` | An independent copy with its own id; the template is unchanged |`n") "PROJECT.md"
-        $text = $text.TrimEnd("`n") + "`n| $date | source | ``project.ps1 new`` from template commit $short | $($expected.Count) files copied; id ``$Id`` and name set; Git initialised, nothing committed |`n"
+        $text = Set-Once $text "| Date | Decision | Reason |`n| --- | --- | --- |`n" ("| Date | Decision | Reason |`n| --- | --- | --- |`n" +
+            "| $date | Started from KAGRENAC commit $short | Own repository with its own id |`n") "PROJECT.md"
+        $text = $text.TrimEnd("`n") + "`n| $date | ``source`` | ``project.ps1 new`` | $($tracked.Count + 2) files copied and named; nothing committed yet |`n"
         [System.IO.File]::WriteAllText($projectPath, $text, $utf8)
-        Convert-ToSplitLayout $dest $Name
+
+        Set-ProjectNames $dest ([ordered]@{
+            "ExampleModServer" = $folderName; "ExampleMod" = $prefix; "Example Mod" = $Name; "Example Game" = $gameName
+            "example-mod" = $Id; "example_mod" = $Id.Replace('-', '_')
+        })
+        # The licence and the release tool are the template's own files, copied after the names so they stay as they are.
+        Expand-Committed @($head, "LICENSE", "scripts/publish.py") @("LICENSE", "scripts/publish.py") $dest $tarExe
+        Move-Item -LiteralPath (Join-Path $dest "scripts\publish.py") -Destination (Join-Path $dest "tools\publish.py")
+        [System.IO.Directory]::Delete((Join-Path $dest "scripts"))
+
+        $saved = [System.IO.File]::ReadAllText($manifestPath, $utf8) | ConvertFrom-Json
+        if ([string]$saved.id -cne $Id -or [string]$saved.name -cne $Name -or [string]$saved.server_folder -cne $folderName -or
+            [string]$saved.description -cne $cardDescription -or [string]$saved.author -cne $Author) {
+            throw "server/dwemer-mod.json did not read back with the id, name, server folder, description and author given."
+        }
     } catch {
         throw "$($_.Exception.Message) The copy at $dest is incomplete; new does not delete folders, so remove it yourself and run new again."
     }
 
     $null = Invoke-Native { & git init --quiet -b main $dest }
     if ($LASTEXITCODE -ne 0) { throw "git init failed in $dest (exit $LASTEXITCODE); the files are there, run 'git init -b main' in it yourself." }
-    Say "OK" "Created $Name ($Id) at $dest from template commit $short`: $($expected.Count) files, its own manifest id, name and server folder $folderName, Git initialised, nothing committed."
-    Say "INFO" "Its first deploy installs the whole repository at /var/www/html/$folderName with the server in server/ (http://127.0.0.1:19000/$folderName/server/; DwemerDistro Core must support server/dwemer-mod.json branch installs), database custom_$($Id.Replace('-', '_'))."
-    Say "INFO" "$dest\server\PROJECT.md holds the brief$(if ($plan) { ", the $Engine reference plan" }), the paths for this id and the stage states; this checkout was not changed."
+    Say "OK" "Created $Name ($Id) at $dest from template commit $short`: $($tracked.Count + 2) files, own names, Git initialised, nothing committed."
+    Say "INFO" "PROJECT.md there holds the brief and the stages. Its server installs at /var/www/html/$folderName with the database custom_$($Id.Replace('-', '_')). This checkout was not changed."
     $script:done.Add("New project $Id at $dest (from $short)")
-    $script:manual.Add("Agent: review the independent copy and commit it before deploy, within the user's existing authorization: git -C $(ConvertTo-PsLiteral $dest) add -A; git -C $(ConvertTo-PsLiteral $dest) commit -m $(ConvertTo-PsLiteral "Start $Name from KAGRENAC AI Mod Maker $short")")
-    $script:manual.Add("Agent: fill the Gameplay design rows in the copy's server\PROJECT.md from the conversation (docs/GAMEPLAY_DESIGN.md) before engine-port code; server and provider setup does not wait for it")
-    $script:manual.Add("Work from the copy from now on, for example: powershell -ExecutionPolicy Bypass -File $(ConvertTo-PsLiteral "$dest\server\scripts\project.ps1") deploy -WslDistro <name>")
-    $script:manual.Add("Add project_url (an https URL) to the copy's server\dwemer-mod.json once the mod has its own public repository; it is optional and left out until then")
+    $script:manual.Add("Agent: open $dest and work there from now on. Read its AGENTS.md and PROJECT.md first")
+    $script:manual.Add("Agent: review the copy and commit it before the first deploy, within the user's existing authorization: git -C $(ConvertTo-PsLiteral $dest) add -A; git -C $(ConvertTo-PsLiteral $dest) commit -m $(ConvertTo-PsLiteral "Start $Name from KAGRENAC $short")")
+    $script:manual.Add("Agent: fill in Gameplay Design in PROJECT.md from the conversation before writing plugin code. Server and provider setup does not wait for it")
+    $script:manual.Add("Then follow the copy's docs\getting-started.md: tools\mod.ps1 deploy -WslDistro <distro>, then pair")
     if (-not $Description -or $art.Count -eq 0) {
-        $script:manual.Add("Agent: settle the Dashboard card from the conversation (docs/getting-started.md, Card identity): a one-line description, an author only if the user gives one, and optional icon/banner files the user has the right to use; 'check' reviews them")
+        $script:manual.Add("Agent: settle the mod's card from the conversation: one line of description, an author only if the user gives one, and an icon and banner the user may use")
     }
 }
 

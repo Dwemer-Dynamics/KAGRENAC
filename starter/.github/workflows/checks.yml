@@ -1,0 +1,65 @@
+# Checks every pull request and every push to main: the server's code, its migrations, one whole dialogue with the test
+# connectors, and the client build. No secrets, no paid services, nothing installed anywhere.
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: dwemer
+          POSTGRES_PASSWORD: dwemer
+          POSTGRES_DB: custom_example_mod
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U dwemer"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: pgsql, pdo_pgsql, mbstring, curl
+          tools: composer:v2
+          coverage: none
+      - name: Packages
+        run: composer install --no-dev --no-interaction --no-progress
+      - name: Code
+        run: php bin/check.php
+      - name: Shell scripts
+        run: for f in bin/*.sh ../tools/*.sh; do bash -n "$f" || exit 1; done
+      - name: Throwaway config
+        run: sed "s/CHANGE_ME_TOKEN/ci-token-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/" config/config.inc.tmpl.php > config/config.inc.php
+      - name: Migrations, twice
+        run: php bin/migrate.php && php bin/migrate.php
+      - name: One whole dialogue
+        run: |
+          bash bin/services.sh start
+          php bin/smoke.php
+          bash bin/services.sh status
+      - name: Logs on failure
+        if: failure()
+        run: cat ~/.example-mod-services/*.log || true
+
+  client:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build x64 and x86
+        shell: pwsh
+        run: powershell -ExecutionPolicy Bypass -File client/scripts/build.ps1 -BuildRoot "$env:RUNNER_TEMP\client-build"

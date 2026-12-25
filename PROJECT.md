@@ -1,5 +1,7 @@
 # Project brief
 
+> For a mod made from the older base. A mod made with `project.ps1 new` has its own `PROJECT.md`.
+
 The resumable record of your mod and its one current status. Your coding agent fills it in
 from your conversation, asks only for what is missing and resumes at the first stage that is
 not done and can be worked on ([docs/getting-started.md](docs/getting-started.md)). Keep it

@@ -7,7 +7,7 @@ and shows how to add pages. To add one, start with the blank, form or table page
 
 ## What the dashboard does
 
-Open `http://127.0.0.1:19000/<Name>Server/` for a new project made with `project.ps1 new`
+Open `http://127.0.0.1:19000/<Name>Server/` for a mod with its own server folder
 (for example `http://127.0.0.1:19000/MyModServer/`). The template's manual install uses
 `http://127.0.0.1:19000/custom-mods/KagrenacServer/` and a legacy launcher install uses
 `http://127.0.0.1:19000/custom-mods/example-server/ui/`. This baseline dashboard has no

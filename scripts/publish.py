@@ -68,18 +68,34 @@ def selection(spec):
     return root
 
 
+def validate_web(web):
+    # Core decides what the web server really serves; this only catches mistakes before a release.
+    if not isinstance(web, dict) or set(web) - {"public", "front_controllers", "websocket"} or (web and not web.get("public")):
+        raise ValueError("web supports public (required), front_controllers and websocket.")
+    for key in ("public", "front_controllers"):
+        if not isinstance(web.get(key, []), list):
+            raise ValueError("web." + key + " must be a list of paths.")
+        for path in web.get(key, []):
+            relative(path)
+    if "websocket" in web:
+        relative(web["websocket"])
+    for path in web.get("front_controllers", []):
+        if not path.endswith("/index.php") or not any(path.startswith(folder + "/") for folder in web["public"]):
+            raise ValueError("web.front_controllers must be index.php files inside a public folder: " + path)
+
+
 def validate(manifest):
     if not isinstance(manifest, dict):
         raise ValueError("dwemer-mod.json must be an object.")
     if type(manifest.get("schema_version")) is not int or manifest["schema_version"] != 2:
         raise ValueError("Publishing needs dwemer-mod.json schema_version 2; existing v1 installs stay unchanged.")
     required = {"schema_version", "id", "name", "dashboard_path", "health_path", "requirements", "setup", "game", "distribution"}
-    optional = {"description", "project_url", "assets", "branches", "server_folder", "features", "testing", "author"}
+    optional = {"description", "project_url", "assets", "branches", "server_folder", "features", "testing", "author", "web"}
     if required - set(manifest) or set(manifest) - required - optional:
         raise ValueError("Manifest has missing or unsupported version 2 fields.")
     if not re.fullmatch(r"[a-z][a-z0-9-]{1,30}[a-z0-9]", manifest.get("id", "")):
         raise ValueError("Use your own 3-32 character mod id.")
-    if "--" in manifest["id"] or manifest["id"] == "example-server":
+    if "--" in manifest["id"] or manifest["id"] in {"example-server", "example-mod"}:
         raise ValueError("Use your own mod id, not the template identity or repeated hyphens.")
     for key, maximum in (("name", 60), ("description", 300)):
         value = manifest.get(key, "" if key == "description" else None)
@@ -92,13 +108,14 @@ def validate(manifest):
             raise ValueError("author must be a name of at most 80 characters.")
         if any(unicodedata.category(c) in {"Cc", "Cf", "Cs", "Zl", "Zp"} for c in author):
             raise ValueError("author contains control characters.")
-    if manifest["requirements"] != {"php": "8.2", "postgresql": True} or manifest["requirements"].get("postgresql") is not True:
-        raise ValueError("requirements must specify PHP 8.2 and PostgreSQL.")
+    if manifest["requirements"] not in ({"php": "8.2", "postgresql": True}, {"php": "8.4", "postgresql": True}) or manifest["requirements"].get("postgresql") is not True:
+        raise ValueError("requirements must specify PHP 8.2 or 8.4 and PostgreSQL.")
     setup = manifest["setup"]
     standard = {"config_template", "config_path", "migrate_script", "token_placeholder", "database_placeholder"}
-    # service_script is the one optional setup field: a tracked .sh file Core runs as dwemer to start and stop a worker.
-    if not isinstance(setup, dict) or not standard <= set(setup) <= standard | {"service_script"}:
-        raise ValueError("Use the standard server setup fields (and optionally service_script).")
+    # Optional: service_script, a tracked .sh file Core runs as dwemer to start and stop the mod's processes, and
+    # composer_json, whose locked packages Core installs. A package never carries vendor/ itself.
+    if not isinstance(setup, dict) or not standard <= set(setup) <= standard | {"service_script", "composer_json"}:
+        raise ValueError("Use the standard server setup fields (and optionally service_script and composer_json).")
     if "service_script" in setup and (not isinstance(setup["service_script"], str) or not setup["service_script"].endswith(".sh")):
         raise ValueError("setup.service_script must be a .sh file.")
     if not setup["config_path"].startswith("config/") or setup["config_path"] == setup["config_template"]:
@@ -108,6 +125,9 @@ def validate(manifest):
             raise ValueError("Config placeholders must be 6-64 letters, digits or underscores.")
     if setup["token_placeholder"] == setup["database_placeholder"]:
         raise ValueError("Config placeholders must differ.")
+    if setup.get("composer_json", "composer.json").rsplit("/", 1)[-1] != "composer.json":
+        raise ValueError("setup.composer_json must name a composer.json.")
+    validate_web(manifest.get("web", {}))
     relative(manifest["health_path"])
     if manifest["dashboard_path"] != "/":
         relative(manifest["dashboard_path"].rstrip("/"))
@@ -146,7 +166,7 @@ def validate(manifest):
     relative(install["config_path"])
     if not install["config_path"].endswith(".json"):
         raise ValueError("The game-directory profile pairs a private Kagrenac JSON client config.")
-    for field in ("config_template", "config_path", "migrate_script", "service_script"):
+    for field in ("config_template", "config_path", "migrate_script", "service_script", "composer_json"):
         if field in manifest["setup"]:
             relative(manifest["setup"][field])
     return manifest
@@ -239,6 +259,12 @@ def package(args):
     required = [manifest["health_path"], manifest["setup"]["config_template"], manifest["setup"]["migrate_script"]]
     if "service_script" in manifest["setup"]:
         required.append(manifest["setup"]["service_script"])
+    if "composer_json" in manifest["setup"]:
+        composer = manifest["setup"]["composer_json"]
+        required += [composer, composer.removesuffix("json") + "lock"]
+        if any(path.startswith(composer.removesuffix("composer.json") + "vendor/") for path in server):
+            raise ValueError("The server package must not contain vendor/; Core installs the locked packages.")
+    required += manifest.get("web", {}).get("front_controllers", [])
     required += list(manifest.get("assets", {}).values())
     for path in required:
         if path not in server:

@@ -5,7 +5,10 @@ description: Deploy a mod's server into DwemerDistro, configure providers and pa
 
 # Deploy and pair
 
-**If the mod has `scripts\project.ps1`** (a copy of this template), use it for everything.
+**If the mod has `tools\mod.ps1`** (made from `starter/`), follow its own
+`docs/getting-started.md`.
+
+**If the mod has `scripts\project.ps1`** (the older base), use it for everything.
 Commands and options are in [getting-started, project.ps1](../../getting-started.md#scriptsprojectps1).
 
 **Otherwise**, use the mod's own documented deploy route. A custom mod installs through
@@ -33,20 +36,17 @@ install with `release-install --expect-commit`. Core's `CUSTOM_MODS.md` describe
 
 ## Order with project.ps1
 
-1. `new`: from a template checkout only. It creates the mod's own copy with its own id;
-   deploy refuses the template's `example-server` for a new install. Review and commit the
-   copy, then work there. See [New project](../../getting-started.md#new-project).
-2. `doctor`: read-only. A WARN or SKIP about something the mod needs still needs action; one
+1. `doctor`: read-only. A WARN or SKIP about something the mod needs still needs action; one
    about an optional service the user did not choose can be ignored. Exit 0 does not mean
    ready.
-3. `check`: PHP, shell and client build checks.
-4. Commit, then `deploy`: installs HEAD, protects the route, checks health and HTTP 403 on
+2. `check`: PHP, shell and client build checks.
+3. Commit, then `deploy`: installs HEAD, protects the route, checks health and HTTP 403 on
    private paths. A refused deploy may already have saved the route protection and a private
    source cache; it creates no server folder, database or deployment record. Fix the cause
    and run `deploy` again.
-5. `configure`: provider, voice and server actions. Start with `-LlmProvider mock` and
+4. `configure`: provider, voice and server actions. Start with `-LlmProvider mock` and
    `-AllowedActions none`.
-6. `pair`: writes a new private client config. It never overwrites a different pairing.
+5. `pair`: writes a new private client config. It never overwrites a different pairing.
 
 ## Check
 

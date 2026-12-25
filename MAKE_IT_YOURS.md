@@ -2,9 +2,8 @@
 
 Start from a copy of [KAGRENAC AI Mod Maker](https://github.com/Dwemer-Dynamics/Kagrenac)
 (KagrenacServer at the root, KagrenacClient in `client/`) in your own repository, with your
-own branches. Use [guided setup](docs/getting-started.md) first; `project.ps1 new` sets
-the manifest identity, named server root and project record. This page is an optional
-customization map, not another required setup route. Keep private settings out of Git.
+own branches. For a new mod use [guided setup](docs/getting-started.md) instead: its copy already has your
+name everywhere. This page is for a copy of the older base. Keep private settings out of Git.
 Then use this map for your own project. A copy made with GitHub's **Use this template** has
 its own, unrelated Git history: to take later template changes, compare them with your project and copy or adapt
 the ones you want by hand. A clone that keeps the template's history can instead keep the
