@@ -85,7 +85,7 @@ final class MessageManager {
 
             return $line;
         });
-        if ($line !== null && $status === 'finished') {
+        if ($line !== null && $status === 'finished' && $line['text'] !== '') {
             PluginManager::queueHeard(['npc' => $line['npc_name'], 'player' => $line['player_name'], 'text' => $line['text']]);
         }
     }

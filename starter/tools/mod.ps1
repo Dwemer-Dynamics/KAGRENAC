@@ -67,7 +67,13 @@ function Invoke-Doctor {
     $marker = 'core=$(command -v ddistro_custom_mod) && grep -q DWEMER_MOD_WS_PORT $core'
     $null = Invoke-Native { & wsl.exe -d $WslDistro -u root --exec sh -c $marker }
     if ($LASTEXITCODE -ne 0) { Say FAIL "$WslDistro is not a DwemerDistro or is too old for this mod. Click Update Distro."; return }
-    Say OK "DwemerDistro in $WslDistro"
+    $phpVer = (Invoke-Native { & wsl.exe -d $WslDistro -u dwemer --exec php -r 'echo PHP_MAJOR_VERSION.chr(46).PHP_MINOR_VERSION;' } | Select-Object -Last 1)
+    if ($LASTEXITCODE -ne 0 -or $phpVer -notmatch '^(\d+)\.(\d+)$' -or ([int]$Matches[1] * 100 + [int]$Matches[2]) -lt 804) {
+        $shown = if ($LASTEXITCODE -eq 0 -and $phpVer -match '^\d+\.\d+$') { $phpVer.Trim() } else { "unknown" }
+        Say FAIL "$WslDistro runs PHP $shown; $($manifest.name) needs PHP 8.4 (Debian 13). Update Distro keeps Debian 12 on PHP 8.2; run the Debian 13 upgrade in the Launcher's OS maintenance."
+        return
+    }
+    Say OK "DwemerDistro in $WslDistro (PHP $($phpVer.Trim()))"
     $installed = Get-Installed
     if (-not $installed) { Say INFO "$($manifest.name) is not installed there yet. Run deploy."; return }
     Say $(if ($installed.state -eq "ready") { "OK" } else { "FAIL" }) "$($manifest.name): $($installed.state), commit $($installed.commit)"
@@ -91,6 +97,10 @@ function Invoke-Check {
         if ($LASTEXITCODE -ne 0) { throw "The server check failed." }
     } elseif ($WslDistro) {
         Require-Distro
+        $wslPhp = (Invoke-Native { & wsl.exe -d $WslDistro -u dwemer --exec php -r 'echo PHP_VERSION_ID;' } | Select-Object -Last 1)
+        if ($LASTEXITCODE -ne 0 -or $wslPhp -notmatch '^\d+$' -or [int]$wslPhp -lt 80400) {
+            throw "$WslDistro does not run PHP 8.4 (Debian 13). Run the Debian 13 upgrade in the Launcher's OS maintenance."
+        }
         & wsl.exe -d $WslDistro -u dwemer --exec php (ConvertTo-WslPath (Join-Path $repo "server\bin\check.php"))
         if ($LASTEXITCODE -ne 0) { throw "The server check failed." }
     } else {

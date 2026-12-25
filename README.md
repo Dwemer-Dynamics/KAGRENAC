@@ -70,7 +70,7 @@ Coding agents start with [AGENTS.md](AGENTS.md).
   The full ordered list, with a check for each, is in
   [Before you start](docs/getting-started.md#before-you-start).
 - [DwemerDistro](https://dwemerdynamics.com/custom-mods/installation/#InstallDistro) for the local PHP and
-  PostgreSQL server (new mods need PHP 8.4), with a **compatible Core** (see below). If it is missing, your agent
+  PostgreSQL server (new mods need PHP 8.4 on Debian 13), with a **compatible Core** (see below). If it is missing, your agent
   can help you install it, but downloads nothing unless you ask; you can keep planning
   meanwhile ([details](docs/getting-started.md#before-you-start)).
 - The game's own mod tools or a qualified loader for its exact build. C++ ports and the
@@ -79,11 +79,14 @@ Coding agents start with [AGENTS.md](AGENTS.md).
   `google/gemma-4-31b-it` for dialogue and PocketTTS for requested voice.
 
 **Run Update Distro before your first deployment**, including after a fresh base-image
-install. It fetches Core's current `main` with what a new mod needs: PHP 8.4, and a custom-mod helper that
-understands `composer_json` and `web` in the manifest. The version label alone is not a
-compatibility test: check the helper after updating. Deploy refuses an incompatible Core
-before installing source; do not bypass that guard. The required helper switches, checks
-and manual route are in [setup compatibility](docs/getting-started.md#before-you-start).
+install. It fetches Core's current `main`, including a custom-mod helper that understands
+`composer_json` and `web` in the manifest. New mods also need **PHP 8.4 (Debian 13)**:
+**Update Distro** does not upgrade Debian 12 (which stays on PHP 8.2), so Debian 12 users
+must run the Debian 13 upgrade in the Launcher's OS maintenance first. The version label
+alone is not a compatibility test: check the helper and PHP version after updating. Deploy
+refuses an incompatible Core or PHP version before installing source; do not bypass that
+guard. The required helper switches, checks and manual route are in
+[setup compatibility](docs/getting-started.md#before-you-start).
 
 ### What is included, and what each game needs
 

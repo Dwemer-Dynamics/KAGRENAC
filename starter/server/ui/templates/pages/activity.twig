@@ -13,7 +13,7 @@
         <tbody>{% for one in requests %}<tr>
             <td>{{ ui.time(one.created_at) }}</td><td>{{ one.npc }}</td><td>{{ one.input_mode|title }}</td>
             <td>{{ ui.badge((one.error_code ?? one.status)|replace({'_': ' '})|title, one.status == 'failed' ? 'bad' : (one.status == 'done' ? 'good' : 'plain')) }}</td>
-            <td>{{ one.delivered }}</td><td>{{ one.duration_ms is null ? '' : one.duration_ms ~ ' ms' }}</td>
+            <td>{{ one.heard }}</td><td>{{ one.duration_ms is null ? '' : one.duration_ms ~ ' ms' }}</td>
         </tr>{% endfor %}</tbody>
     </table></div>
     {% else %}<p class="empty">Nothing yet.</p>{% endif %}

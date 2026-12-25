@@ -8,7 +8,7 @@ Write down the state there as you go.
 | You Need | For | Check |
 | --- | --- | --- |
 | Windows and Git | Everything | `git --version` |
-| [DwemerDistro](https://github.com/Dwemer-Dynamics/DwemerDistro-Installer/releases/latest), after **Update Distro** | Running the server | `tools\mod.ps1 doctor` |
+| [DwemerDistro](https://github.com/Dwemer-Dynamics/DwemerDistro-Installer/releases/latest) on Debian 13 (PHP 8.4), after **Update Distro** | Running the server | `tools\mod.ps1 doctor` |
 | Visual Studio 2022 with **Desktop development with C++** | The client | `tools\mod.ps1 doctor` |
 | The game and its mod tools | The plugin | [Game Integration](game-integration.md) |
 
@@ -97,6 +97,7 @@ Pick the next thing from the [recipes](recipes.md). When the mod is ready for ot
 | You See | Do |
 | --- | --- |
 | Deploy: Core is too old | Click **Update Distro**, then try again |
+| Doctor or deploy: needs PHP 8.4 (Debian 13) | **Update Distro** keeps Debian 12 on PHP 8.2. Run the Debian 13 upgrade in the Launcher's OS maintenance, then try again |
 | Deploy: files are not committed | Commit them, or put them away |
 | `401 unauthorized` | Pair again into a new file; the token in `config.json` is not the server's |
 | `503 not_migrated` | Deploy again. In DwemerDistro's log, look for the failed migration |

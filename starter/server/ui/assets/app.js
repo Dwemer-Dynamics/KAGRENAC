@@ -177,7 +177,7 @@ if (chat) {
             const reply = await send('chat', body);
             waiting.remove();
             const actions = reply.actions.map((action) => ` [${action.name}]`).join('');
-            add(npc, reply.text + actions, 'is-npc');
+            add(npc, (reply.text + actions).trim(), 'is-npc');
         } catch (error) {
             waiting.remove();
             tell(error.message, true);

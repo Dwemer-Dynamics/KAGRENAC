@@ -58,6 +58,9 @@ for tool in "$CORE" git python3 runuser ss; do
     command -v "$tool" >/dev/null || fail "$tool is missing. Is this DwemerDistro? If yes, click Update Distro and try again."
 done
 grep -q DWEMER_MOD_WS_PORT "$(command -v "$CORE")" || fail "This DwemerDistro is too old for the mod. Click Update Distro, then deploy again."
+php_ver="$(runuser -u "$APP_USER" -- php -r 'echo PHP_MAJOR_VERSION, ".", PHP_MINOR_VERSION;' 2>/dev/null || true)"
+[ "$(runuser -u "$APP_USER" -- php -r 'echo PHP_VERSION_ID >= 80400 ? 1 : 0;' 2>/dev/null || echo 0)" = 1 ] ||
+    fail "This mod needs PHP 8.4 (Debian 13); this distro runs PHP ${php_ver:-unknown}. Run the Debian 13 upgrade in the Launcher's OS maintenance."
 
 # 1. Take the commit out of the bundle into a private repository that only this mod uses.
 work="$(mktemp -d /tmp/mod-deploy.XXXXXXXX)"
