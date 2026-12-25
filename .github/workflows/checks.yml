@@ -100,7 +100,17 @@ jobs:
         run: composer install --no-dev --no-interaction --no-progress
       - name: Code
         run: php bin/check.php
+      - name: Shell scripts
+        run: for f in bin/*.sh; do bash -n "$f" || exit 1; done
       - name: Throwaway config
         run: sed "s/CHANGE_ME_TOKEN/ci-token-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/" config/config.inc.tmpl.php > config/config.inc.php
       - name: Migrations, twice
         run: php bin/migrate.php && php bin/migrate.php
+      - name: One whole dialogue
+        run: |
+          bash bin/services.sh start
+          php bin/smoke.php
+          bash bin/services.sh status
+      - name: Logs on failure
+        if: failure()
+        run: cat ~/.example-mod-services/*.log || true
