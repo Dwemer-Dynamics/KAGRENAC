@@ -114,3 +114,12 @@ jobs:
       - name: Logs on failure
         if: failure()
         run: cat ~/.example-mod-services/*.log || true
+
+  starter-client:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build x64 and x86
+        shell: pwsh
+        run: powershell -ExecutionPolicy Bypass -File starter/client/scripts/build.ps1 -BuildRoot "$env:RUNNER_TEMP\client-build"

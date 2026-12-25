@@ -1,0 +1,6 @@
+{
+  "server_url": "http://127.0.0.1:19000/ExampleModServer/server",
+  "doorbell_url": "",
+  "token": "",
+  "timeout_seconds": 15
+}
