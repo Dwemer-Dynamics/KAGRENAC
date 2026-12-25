@@ -1,0 +1,24 @@
+{% extends 'shell.twig' %}
+{% import 'ui.twig' as ui %}
+{% block title %}NPCs{% endblock %}
+{% block note %}Everyone you have met. Open one to write who they are.{% endblock %}
+{% block current %}npcs{% endblock %}
+{% block actions %}
+<form class="search" method="get" role="search">
+    <label class="visually-hidden" for="search">Search NPCs</label>
+    <input type="search" id="search" name="q" value="{{ search }}" placeholder="Search NPCs">
+    <button type="submit" class="secondary">Search</button>
+</form>
+{% endblock %}
+{% block content %}
+{% if npcs %}
+<div class="npc-grid">
+    {% for npc in npcs %}
+    <a class="npc-card" href="{{ base }}/npcs/{{ npc.id }}">{{ ui.portrait(npc.id, npc.name, npc.has_portrait, 'card', api) }}<strong>{{ npc.name }}</strong><span>{{ npc.profile ?? 'Default Profile' }}</span></a>
+    {% endfor %}
+</div>
+{% if npcs|length == limit %}<p class="empty">Showing the {{ limit }} last seen. Search to find others.</p>{% endif %}
+{% else %}
+<p class="empty">{{ search ? 'No NPC has this name.' : 'Nobody yet. NPCs appear here when you first talk to them in the game.' }}</p>
+{% endif %}
+{% endblock %}

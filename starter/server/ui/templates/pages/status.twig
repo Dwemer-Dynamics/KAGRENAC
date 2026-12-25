@@ -1,0 +1,32 @@
+{% extends 'shell.twig' %}
+{% import 'ui.twig' as ui %}
+{% block title %}Status{% endblock %}
+{% block note %}Whether every part of the server runs.{% endblock %}
+{% block current %}status{% endblock %}
+{% block actions %}<a class="button secondary" href="{{ base }}/status">Refresh</a>{% endblock %}
+{% block content %}
+<section class="card">
+    <h2>Server</h2>
+    <dl class="facts">
+        <div><dt>Version</dt><dd>{{ version }}</dd></div>
+        <div><dt>PHP</dt><dd>{{ php }}</dd></div>
+        <div><dt>Database</dt><dd>{{ schema.applied == schema.expected ? ui.badge('Up To Date', 'good') : ui.badge('Needs bin/migrate.php', 'bad') }}</dd></div>
+        <div><dt>Doorbell</dt><dd>{{ game.running ? ui.badge('Running', 'good') : ui.badge('Stopped', 'warning') }}</dd></div>
+        <div><dt>Game</dt><dd>{{ game.game_connected ? ui.badge('Connected', 'good') : ui.badge('Not Connected', 'plain') }}</dd></div>
+    </dl>
+    {% if not game.running %}<p class="empty">The doorbell tells the game at once when a line is ready. Without it the game still gets every line, a little later. Start it with <code>bin/services.sh start</code>, or restart the server in the launcher.</p>{% endif %}
+</section>
+<section class="card">
+    <h2>Background Jobs</h2>
+    {% if workers %}
+    <div class="table-scroll"><table>
+        <thead><tr><th>Job</th><th>Last Run</th><th>Result</th><th>Handled</th><th>Took</th><th>Details</th></tr></thead>
+        <tbody>{% for name, run in workers %}<tr>
+            <td>{{ name|replace({'-': ' '})|title }}</td><td>{{ ui.time(run.finished_at) }}</td>
+            <td>{{ ui.badge(run.status|title, run.status == 'failed' ? 'bad' : 'plain') }}</td>
+            <td>{{ run.units }}</td><td>{{ run.duration_ms }} ms</td><td class="wide">{{ run.detail }}</td>
+        </tr>{% endfor %}</tbody>
+    </table></div>
+    {% else %}<p class="empty">No job has run yet. The same command starts them.</p>{% endif %}
+</section>
+{% endblock %}

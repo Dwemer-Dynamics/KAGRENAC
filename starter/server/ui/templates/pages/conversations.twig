@@ -1,0 +1,21 @@
+{% extends 'shell.twig' %}
+{% import 'ui.twig' as ui %}
+{% block title %}Conversations{% endblock %}
+{% block note %}What was said and what happened, newest first.{% endblock %}
+{% block current %}conversations{% endblock %}
+{% block actions %}
+<form class="search" method="get">
+    <label class="visually-hidden" for="npc">NPC</label>
+    <select id="npc" name="npc">
+        <option value="">Everyone</option>
+        {% for one in npcs %}<option value="{{ one.id }}"{{ npc and npc.id == one.id ? ' selected' }}>{{ one.name }}</option>{% endfor %}
+    </select>
+    <button type="submit" class="secondary">Show</button>
+</form>
+{% endblock %}
+{% block content %}
+<section class="card">
+    {% if history %}{{ ui.history(history, true) }}{% else %}<p class="empty">Nothing yet.</p>{% endif %}
+    {% if history|length == limit %}<p class="empty">Showing the newest {{ limit }}.</p>{% endif %}
+</section>
+{% endblock %}

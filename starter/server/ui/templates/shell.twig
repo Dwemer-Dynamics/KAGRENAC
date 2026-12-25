@@ -1,0 +1,54 @@
+{#
+  The frame of every page: top bar with the menus, a page head with title and note, then the content.
+  A page sets: title, note (one line, optional), current (its key in ui/nav.php), and the blocks actions and content.
+#}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ block('title') }} · Example Mod</title>
+    <link rel="icon" href="{{ assets }}/images/icon.png">
+    <link rel="stylesheet" href="{{ assets }}/app.css">
+    <script src="{{ assets }}/app.js" defer></script>
+</head>
+<body data-api="{{ api }}">
+<a class="skip-link" href="#main">Skip To Content</a>
+<header class="top-bar">
+    <nav class="top-nav" aria-label="Main navigation">
+        <a class="brand" href="{{ base }}/"><img src="{{ assets }}/images/icon.png" alt="" width="40" height="40"><span>Example Mod</span></a>
+        <div class="menus">
+            {% for menu in nav %}
+            {{ _self.menu(menu.label, [menu], block('current'), base, '') }}
+            {% endfor %}
+        </div>
+        {{ _self.menu('Pages', nav, block('current'), base, 'all-pages') }}
+    </nav>
+</header>
+<main id="main" tabindex="-1">
+    <div class="page-head">
+        <h1>{% block title %}{% endblock %}</h1>
+        <p>{% block note %}{% endblock %}</p>
+        <div class="page-actions">{% block actions %}{% endblock %}</div>
+    </div>
+    {% block content %}{% endblock %}
+</main>
+<div class="notice" id="notice" role="status" hidden></div>
+</body>
+</html>
+
+{# One menu of the top bar. The "Pages" menu holds every group and replaces the others on narrow screens. #}
+{% macro menu(label, groups, current, base, class) %}
+{% set keys = groups|map(group => group.items|map(item => item.key))|reduce((all, some) => all|merge(some), []) %}
+<details class="menu {{ class }}{{ current in keys ? ' is-current' }}">
+    <summary>{{ label }}</summary>
+    <div class="menu-panel">
+        {% for group in groups %}
+        {% if groups|length > 1 %}<p class="menu-group">{{ group.label }}</p>{% endif %}
+        {% for item in group.items %}
+        <a href="{{ base }}{{ item.href }}"{% if item.key == current %} aria-current="page"{% endif %}><span aria-hidden="true">{{ item.icon }}</span>{{ item.label }}</a>
+        {% endfor %}
+        {% endfor %}
+    </div>
+</details>
+{% endmacro %}

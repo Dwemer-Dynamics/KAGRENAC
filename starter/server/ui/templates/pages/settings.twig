@@ -1,0 +1,6 @@
+{% extends 'shell.twig' %}
+{% import 'ui.twig' as ui %}
+{% block title %}Global Settings{% endblock %}
+{% block note %}For everyone. A profile or an NPC can have its own value.{% endblock %}
+{% block current %}global{% endblock %}
+{% block content %}{{ ui.settings('global', 0, groups, connectors) }}{% endblock %}

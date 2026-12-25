@@ -1,0 +1,20 @@
+{% extends 'shell.twig' %}
+{% import 'ui.twig' as ui %}
+{% block title %}Profiles{% endblock %}
+{% block note %}Settings that several NPCs share, such as all guards.{% endblock %}
+{% block current %}profiles{% endblock %}
+{% block content %}
+<section class="card">
+    {% for profile in profiles %}
+    <a class="row-link" href="{{ base }}/profiles/{{ profile.id }}"><strong>{{ profile.name }}</strong><span>{{ profile.description }}</span>{{ profile.isDefault ? ui.badge('Default', 'plain') }}</a>
+    {% endfor %}
+</section>
+<form class="card" data-save="profiles/save" data-then="reload">
+    <h2>Add A Profile</h2>
+    <div class="field-row">
+        <label class="field">Name<input type="text" name="name" maxlength="80" required></label>
+        <label class="field">Note<input type="text" name="description" maxlength="400"></label>
+    </div>
+    <div class="form-actions"><button type="submit">Add Profile</button></div>
+</form>
+{% endblock %}

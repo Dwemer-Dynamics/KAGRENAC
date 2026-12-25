@@ -1,0 +1,25 @@
+{% extends 'shell.twig' %}
+{% import 'ui.twig' as ui %}
+{% block title %}Plugins{% endblock %}
+{% block note %}A plugin runs with the same rights as the server. Turn on only what you trust.{% endblock %}
+{% block current %}plugins{% endblock %}
+{% block content %}
+{% for id, plugin in plugins %}
+<form class="card" data-save="plugins/save" data-then="reload">
+    <input type="hidden" name="id" value="{{ id }}">
+    <div class="card-head"><h2>{{ plugin.name }}</h2><span>{{ plugin.version }}</span>{{ plugin.enabled ? ui.badge('On', 'good') : ui.badge('Off', 'plain') }}</div>
+    <p>{{ plugin.description }}</p>
+    {% if plugin.error or plugin.disabled_reason %}<p class="error" role="alert">{{ plugin.error ?: plugin.disabled_reason }}</p>{% endif %}
+    {% if plugin.permissions %}<p>Permissions: {{ plugin.permissions|map(name => permissions[name])|join(', ') }}.</p>{% endif %}
+    {% for setting in plugin.settings %}
+    <label class="field">{{ setting.label }}<textarea name="{{ setting.name }}" data-group="settings" rows="2" maxlength="2000">{{ setting.value }}</textarea></label>
+    {% endfor %}
+    {% if not plugin.error %}
+    <label class="own-value"><input type="checkbox" class="toggle" name="enabled"{{ plugin.enabled ? ' checked' }}> Use This Plugin</label>
+    <div class="form-actions"><button type="submit">Save Plugin</button></div>
+    {% endif %}
+</form>
+{% else %}
+<p class="empty">No plugins. Put a plugin folder into <code>plugins/</code> on the server; <code>plugins/README.md</code> shows how to make one.</p>
+{% endfor %}
+{% endblock %}

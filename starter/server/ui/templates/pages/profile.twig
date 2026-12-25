@@ -1,0 +1,20 @@
+{% extends 'shell.twig' %}
+{% import 'ui.twig' as ui %}
+{% block title %}{{ profile.name }}{% endblock %}
+{% block note %}{{ profile.isDefault ? 'Used by every NPC without another profile.' : 'Tick Own Value to differ from Global Settings.' }}{% endblock %}
+{% block current %}profiles{% endblock %}
+{% block actions %}<a class="button ghost" href="{{ base }}/profiles">All Profiles</a>{% endblock %}
+{% block content %}
+<form class="card" data-save="profiles/save">
+    <input type="hidden" name="id" value="{{ profile.id }}" data-type="number">
+    <div class="field-row">
+        <label class="field">Name<input type="text" name="name" value="{{ profile.name }}" maxlength="80" required></label>
+        <label class="field">Note<input type="text" name="description" value="{{ profile.description }}" maxlength="400"></label>
+    </div>
+    <div class="form-actions">
+        <button type="submit">Save Name</button>
+        {% if not profile.isDefault %}<button type="button" class="danger" data-post="profiles/delete" data-body="{{ {id: profile.id}|json_encode }}" data-confirm="Delete this profile? Its NPCs return to the default profile." data-then="{{ base }}/profiles">Delete Profile</button>{% endif %}
+    </div>
+</form>
+{{ ui.settings('profile', profile.id, groups, connectors) }}
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends 'shell.twig' %}
+{% import 'ui.twig' as ui %}
+{% block title %}Connectors{% endblock %}
+{% block note %}The AI services this server can use. Keys stay on the server.{% endblock %}
+{% block current %}connectors{% endblock %}
+{% block content %}
+{% for kind, title in kinds %}
+<section class="card" id="{{ kind }}">
+    <h2>{{ title }}</h2>
+    {% for connector in connectors[kind] %}
+    {% set in_use = used[kind] == connector.id %}
+    <details class="row-card">
+        <summary><strong>{{ connector.name }}</strong><span>{{ drivers[kind][connector.driver] ?? connector.driver }}</span>{{ in_use ? ui.badge('In Use', 'good') }}</summary>
+        {{ _self.editor(kind, connector, drivers[kind], in_use) }}
+    </details>
+    {% endfor %}
+    <details class="row-card">
+        <summary><strong>Add A Connector</strong></summary>
+        {{ _self.editor(kind, null, drivers[kind], false) }}
+    </details>
+</section>
+{% endfor %}
+{% endblock %}
+
+{# The form for one connector, or for a new one. #}
+{% macro editor(kind, connector, drivers, in_use) %}
+<form data-save="connectors/save" data-then="reload">
+    <input type="hidden" name="kind" value="{{ kind }}">
+    {% if connector %}<input type="hidden" name="id" value="{{ connector.id }}" data-type="number">{% endif %}
+    <div class="field-row">
+        <label class="field">Name<input type="text" name="name" value="{{ connector.name ?? '' }}" maxlength="80" required></label>
+        <label class="field">Type<select name="driver">
+            {% for driver, label in drivers %}<option value="{{ driver }}"{{ connector and connector.driver == driver ? ' selected' }}>{{ label }}</option>{% endfor %}
+        </select></label>
+    </div>
+    <label class="field">Address<input type="url" name="url" value="{{ connector.url ?? '' }}" maxlength="500" placeholder="The full address requests go to"></label>
+    <div class="field-row">
+        <label class="field">Model<input type="text" name="model" value="{{ connector.model ?? '' }}" maxlength="200"></label>
+        {% if kind == 'tts' %}<label class="field">Default Voice<input type="text" name="voice" value="{{ connector.voice ?? '' }}" maxlength="200"></label>{% endif %}
+        <label class="field">API Key<input type="password" name="api_key" maxlength="500" autocomplete="new-password" placeholder="{{ connector and connector.apiKey ? 'Saved. Type to replace it.' : 'None' }}"></label>
+    </div>
+    <div class="form-actions">
+        <button type="submit">Save Connector</button>
+        {% if connector %}
+        <button type="button" class="secondary" data-post="connectors/test" data-body="{{ {id: connector.id}|json_encode }}" data-then="stay">Test</button>
+        {% if not in_use %}
+        {% set name = 'connector.' ~ kind %}
+        {% set choice = kind == 'tts' ? {(name): connector.id, 'voice.enabled': true} : {(name): connector.id} %}
+        <button type="button" class="secondary" data-post="settings/save" data-body="{{ {scope: 'global', names: choice|keys, values: choice}|json_encode }}">Use For Everyone</button>
+        {% endif %}
+        {% if connector.apiKey %}<label class="own-value"><input type="checkbox" name="remove_key"> Remove Key</label>{% endif %}
+        <button type="button" class="danger" data-post="connectors/delete" data-body="{{ {id: connector.id}|json_encode }}" data-confirm="Delete this connector?">Delete</button>
+        {% endif %}
+    </div>
+</form>
+{% endmacro %}

@@ -1,0 +1,41 @@
+{% extends 'shell.twig' %}
+{% import 'ui.twig' as ui %}
+{% block title %}{{ npc.name }}{% endblock %}
+{% block note %}{{ npc.gameKey }}{% endblock %}
+{% block current %}npcs{% endblock %}
+{% block actions %}
+<a class="button secondary" href="{{ base }}/chat?npc={{ npc.id }}">Test Chat</a>
+<a class="button ghost" href="{{ base }}/npcs">All NPCs</a>
+{% endblock %}
+{% block content %}
+<form class="card" data-save="npcs/save">
+    <h2>Character</h2>
+    <input type="hidden" name="id" value="{{ npc.id }}" data-type="number">
+    <div class="portrait-row">
+        {{ ui.portrait(npc.id, npc.name, has_portrait, 'editor', api) }}
+        <label class="button secondary">Choose Portrait<input type="file" class="visually-hidden" accept="image/png,image/jpeg,image/webp" data-upload="npcs/{{ npc.id }}/portrait"></label>
+        {% if has_portrait %}<button type="button" class="ghost" data-post="npcs/{{ npc.id }}/portrait/delete" data-confirm="Remove this portrait?">Remove Portrait</button>{% endif %}
+    </div>
+    <label class="field">Biography<textarea name="biography" rows="6" maxlength="8000" placeholder="Who this NPC is: past, home, friends, goals.">{{ npc.biography }}</textarea></label>
+    <label class="field">Personality<textarea name="personality" rows="4" maxlength="8000" placeholder="How this NPC behaves and speaks.">{{ npc.personality }}</textarea></label>
+    <label class="field">Profile<select name="profile_id" data-type="number">
+        {% for profile in profiles %}
+        <option value="{{ profile.isDefault ? '' : profile.id }}"{{ npc.profile and npc.profile.id == profile.id ? ' selected' }}>{{ profile.name }}</option>
+        {% endfor %}
+    </select></label>
+    <div class="form-actions"><button type="submit">Save Character</button></div>
+</form>
+<details class="card">
+    <summary><h2>Own Settings</h2></summary>
+    {{ ui.settings('npc', npc.id, groups, connectors) }}
+</details>
+<section class="card">
+    <h2>What {{ npc.name }} Remembers</h2>
+    {% if history %}{{ ui.history(history, false) }}{% else %}<p class="empty">Nothing yet.</p>{% endif %}
+    <div class="form-actions">
+        <a class="button secondary" href="{{ base }}/conversations?npc={{ npc.id }}">Show More</a>
+        <button type="button" class="danger" data-post="npcs/forget" data-body="{{ {id: npc.id}|json_encode }}" data-confirm="Delete everything {{ npc.name }} remembers?">Forget Everything</button>
+        <button type="button" class="danger" data-post="npcs/delete" data-body="{{ {id: npc.id}|json_encode }}" data-confirm="Delete {{ npc.name }} with their description and memories? They come back empty when you next meet them." data-then="{{ base }}/npcs">Delete NPC</button>
+    </div>
+</section>
+{% endblock %}

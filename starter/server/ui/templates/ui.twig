@@ -1,0 +1,91 @@
+{#
+  Parts several pages share. Text is escaped by Twig.
+#}
+
+{# The picture of an NPC, or its first letter. size: card (168 x 176) or editor (68 x 72). #}
+{% macro portrait(npc_id, name, has_portrait, size, api) %}
+<span class="portrait portrait-{{ size }}">
+    {%- if has_portrait %}<img src="{{ api }}/npcs/{{ npc_id }}/portrait" alt="{{ name }}" loading="lazy">
+    {%- else %}<span aria-hidden="true">{{ name|slice(0, 1)|upper }}</span>{% endif -%}
+</span>
+{% endmacro %}
+
+{# A state in one or two words. tone: good, warning, bad or plain. #}
+{% macro badge(text, tone) %}<span class="badge badge-{{ tone }}">{{ text }}</span>{% endmacro %}
+
+{# A moment, shown in the visitor's own time by app.js. #}
+{% macro time(value) %}<time datetime="{{ value|date('c') }}">{{ value|date('Y-m-d H:i') }}</time>{% endmacro %}
+
+{# The rows of a conversation, newest first. #}
+{% macro history(rows, show_npc) %}
+<div class="table-scroll"><table>
+    <thead><tr><th>When</th>{% if show_npc %}<th>NPC</th>{% endif %}<th>Speaker</th><th>Text</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+    <tbody>
+    {% for row in rows %}
+    <tr{% if row.rolled_back %} class="is-muted" title="Happened after the save that was loaded, so NPCs do not know it"{% endif %}>
+        <td>{{ _self.time(row.created_at) }}</td>
+        {% if show_npc %}<td>{{ row.npc ?? 'Everyone' }}</td>{% endif %}
+        <td>{{ row.speaker_name }}</td>
+        <td class="wide">{{ row.text }}{% if row.rolled_back %} {{ _self.badge('Undone By Loading', 'plain') }}{% endif %}</td>
+        <td><button type="button" class="ghost small" data-post="history/delete" data-body="{{ {id: row.id}|json_encode }}" data-confirm="Make NPCs forget this line?">Forget</button></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+</table></div>
+{% endmacro %}
+
+{#
+  A settings form for everyone (global), a profile or an NPC. Outside "global" each setting starts as inherited and is
+  only stored once its Own Value box is ticked.
+#}
+{% macro settings(scope, scope_id, groups, connectors) %}
+<form data-save="settings/save" class="settings-form">
+    <input type="hidden" name="scope" value="{{ scope }}">
+    <input type="hidden" name="scope_id" value="{{ scope_id }}" data-type="number">
+    {% for group, settings in groups %}
+    <fieldset class="card">
+        <legend>{{ group }}</legend>
+        {% for name, setting in settings %}
+        {% set id = 'setting-' ~ name|replace({'.': '-'}) %}
+        {% set locked = scope != 'global' and not setting.own %}
+        <div class="setting">
+            <div class="setting-label">
+                <label for="{{ id }}">{{ setting.label }}</label>
+                <p id="{{ id }}-help">{{ setting.help }}</p>
+            </div>
+            <div class="setting-value">
+                {{ _self.input(id, name, setting, connectors, locked) }}
+                {% if scope != 'global' %}
+                <label class="own-value"><input type="checkbox" data-unlocks="{{ id }}"{{ setting.own ? ' checked' }}> Own Value</label>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </fieldset>
+    {% endfor %}
+    <div class="form-actions"><button type="submit">Save Settings</button></div>
+</form>
+{% endmacro %}
+
+{# The input for one setting, by its type. #}
+{% macro input(id, name, setting, connectors, locked) %}
+{% set shared %}id="{{ id }}" name="{{ name }}" data-group="values" aria-describedby="{{ id }}-help"{{ locked ? ' disabled' }}{% endset %}
+{% if setting.type == 'connector' %}
+<select {{ shared }} data-type="number">
+    {% if setting.value is null %}<option value="">Choose A Connector</option>{% endif %}
+    {% for value, label in connectors[setting.kind] %}
+    <option value="{{ value }}"{{ value == setting.value ? ' selected' }}>{{ label }}</option>
+    {% endfor %}
+</select>
+{% elseif setting.type == 'long_text' %}
+<textarea {{ shared }} rows="4" maxlength="{{ setting.max }}">{{ setting.value }}</textarea>
+{% elseif setting.type == 'number' %}
+<input type="number" {{ shared }} data-type="number" min="{{ setting.min }}" max="{{ setting.max }}" value="{{ setting.value }}" required>
+{% elseif setting.type == 'toggle' %}
+<input type="checkbox" class="toggle" {{ shared }}{{ setting.value ? ' checked' }}>
+{% elseif setting.type == 'names' %}
+<input type="text" {{ shared }} data-type="names" value="{{ setting.value|join(', ') }}">
+{% else %}
+<input type="text" {{ shared }} maxlength="{{ setting.max }}" value="{{ setting.value }}">
+{% endif %}
+{% endmacro %}
