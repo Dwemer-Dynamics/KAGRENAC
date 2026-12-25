@@ -158,7 +158,7 @@ final class Version00000000000001 extends AbstractMigration {
         // Test Replies needs no AI service, so a new install answers at once. The others need a choice or a key.
         $this->addSql("INSERT INTO connectors (kind, name, driver, url, model, voice) VALUES
             ('llm', 'Test Replies (No AI)', 'mock', '', '', ''),
-            ('llm', 'OpenRouter', 'openai', 'https://openrouter.ai/api/v1/chat/completions', '', ''),
+            ('llm', 'OpenRouter', 'openai', 'https://openrouter.ai/api/v1/chat/completions', 'google/gemma-4-31b-it', ''),
             ('llm', 'DwemerLLM (Local)', 'openai', 'http://127.0.0.1:1234/v1/chat/completions', 'default', ''),
             ('tts', 'Test Voice (No AI)', 'mock', '', '', ''),
             ('tts', 'PocketTTS (Local)', 'openai', 'http://127.0.0.1:8086/v1/audio/speech', 'pocket-tts', 'alba'),

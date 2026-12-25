@@ -20,6 +20,9 @@ final class OpenAiLlm implements LlmDriver {
      * Reads the reply as server-sent events: one "data: {...}" line per piece of text.
      */
     public function stream(Connector $connector, array $messages, int $maxTokens, Closure $onText): void {
+        if ($connector->model() === '') {
+            throw new RuntimeException('Choose a model on the Connectors page.');
+        }
         $body = ['model' => $connector->model(), 'messages' => $messages, 'max_tokens' => $maxTokens, 'stream' => true];
         $headers = $connector->apiKey() === '' ? [] : ['Authorization' => "Bearer {$connector->apiKey()}"];
         $unread = '';
