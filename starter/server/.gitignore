@@ -1,0 +1,5 @@
+/vendor/
+/config/config.inc.php
+/config/config.inc.php.*
+/plugins/*/
+!/plugins/speech-style/

@@ -1,0 +1,39 @@
+{
+    "description": "AI NPC server for Example Mod.",
+    "type": "project",
+    "license": "GPL-3.0-only",
+    "require": {
+        "php": ">=8.4",
+        "ext-curl": "*",
+        "ext-json": "*",
+        "ext-mbstring": "*",
+        "ext-pdo_pgsql": "*",
+        "doctrine/migrations": "^3.9",
+        "doctrine/orm": "^3.7",
+        "slim/psr7": "^1.7",
+        "slim/slim": "^4.15",
+        "slim/twig-view": "^3.4",
+        "symfony/cache": "^8.1",
+        "twig/twig": "^3.22"
+    },
+    "autoload": {
+        "psr-4": {
+            "Mod\\Core\\DbManager\\": "core/dbmanager/",
+            "Mod\\Core\\DbManager\\Dao\\": "core/dbmanager/dao/",
+            "Mod\\Core\\Entities\\Base\\": "core/entities/base/",
+            "Mod\\Core\\Entities\\System\\": "core/entities/system/",
+            "Mod\\Drivers\\GameLink\\": "drivers/gamelink/",
+            "Mod\\Drivers\\Llm\\": "drivers/llm/",
+            "Mod\\Drivers\\Stt\\": "drivers/stt/",
+            "Mod\\Drivers\\Tts\\": "drivers/tts/",
+            "Mod\\Lib\\": "lib/",
+            "Mod\\Managers\\": "managers/",
+            "Mod\\Ui\\": "ui/src/",
+            "Mod\\Workers\\": "workers/"
+        }
+    },
+    "config": {
+        "allow-plugins": false,
+        "sort-packages": true
+    }
+}
