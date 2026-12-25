@@ -18,7 +18,7 @@ use Mod\Managers\GameRpc\GameRpcManager;
 if (!is_file(__DIR__ . '/../vendor/autoload.php')) {
     http_response_code(503);
     header('Content-Type: application/json');
-    exit('{"ok":false,"error":{"code":"not_installed","message":"Run composer install first."}}');
+    exit('{"protocol":2,"ok":false,"error":{"code":"not_installed","message":"Run composer install first."}}');
 }
 require __DIR__ . '/../vendor/autoload.php';
 

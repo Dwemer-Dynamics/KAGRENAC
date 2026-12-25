@@ -105,8 +105,6 @@ bool DialogueRuntime::say(const std::string& text, const std::string& inputMode)
         game_.showMessage("There is nobody to talk to.");
         return false;
     }
-    // The server itself ends an older reply of the same NPC.
-    drop(exchange_ && exchange_->context.npcId != context.npcId);
     Exchange next;
 
     DialogueRequest request;
@@ -136,6 +134,8 @@ bool DialogueRuntime::say(const std::string& text, const std::string& inputMode)
         game_.showMessage("Too much is waiting for the server. Try again in a moment.");
         return false;
     }
+    // The server itself ends an older reply of the same NPC.
+    drop(exchange_ && exchange_->context.npcId != context.npcId);
     next.requestId = request.requestId;
     next.context = std::move(context);
     next.lastNews = Clock::now();

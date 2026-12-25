@@ -34,7 +34,7 @@ function Invoke-Native([scriptblock]$command) {
 
 function Require-Distro {
     if (-not $WslDistro) { throw "Pass -WslDistro <distro>. 'wsl -l -v' lists the names." }
-    $names = @(Invoke-Native { & wsl.exe -l -q } | ForEach-Object { $_.Trim() })
+    $names = @(Invoke-Native { & wsl.exe -l -q } | ForEach-Object { ($_ -replace "`0", "").Trim() } | Where-Object { $_ })
     if ($names -notcontains $WslDistro) { throw "There is no WSL distro named $WslDistro. 'wsl -l -v' lists the names." }
 }
 
@@ -61,9 +61,18 @@ function Invoke-Doctor {
     }
     if ($studio) { Say OK "C++ build tools: $studio" }
     else { Say FAIL "Install Visual Studio 2022 or its Build Tools with 'Desktop development with C++'." }
-    if (Get-Command python -ErrorAction SilentlyContinue) { Say OK "Python, for publishing" } else { Say INFO "Python 3.11 or newer is missing. Only publishing needs it." }
+    $pyVer = $null
+    if (Get-Command py -ErrorAction SilentlyContinue) { $pyVer = (Invoke-Native { & py -3 --version } | Select-Object -First 1) }
+    if ((-not $pyVer -or $LASTEXITCODE -ne 0) -and (Get-Command python -ErrorAction SilentlyContinue)) { $pyVer = (Invoke-Native { & python --version } | Select-Object -First 1) }
+    if ($pyVer -match '^Python 3\.(\d+)' -and [int]$Matches[1] -ge 11) { Say OK "$($pyVer.Trim()), for publishing" }
+    else { Say INFO "Python 3.11 or newer is missing. Only publishing needs it." }
     if (-not $WslDistro) { Say INFO "Pass -WslDistro <distro> to check the server too."; return }
     Require-Distro
+    $running = @(Invoke-Native { & wsl.exe --list --running --quiet } | ForEach-Object { ($_ -replace "`0", "").Trim() } | Where-Object { $_ })
+    if ($running -notcontains $WslDistro) {
+        Say WARN "$WslDistro is stopped. Start DwemerDistro, then run doctor again to check Core, PHP 8.4 and the server."
+        return
+    }
     $marker = 'core=$(command -v ddistro_custom_mod) && grep -q DWEMER_MOD_WS_PORT $core'
     $null = Invoke-Native { & wsl.exe -d $WslDistro -u root --exec sh -c $marker }
     if ($LASTEXITCODE -ne 0) { Say FAIL "$WslDistro is not a DwemerDistro or is too old for this mod. Click Update Distro."; return }

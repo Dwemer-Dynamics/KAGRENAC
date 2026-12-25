@@ -10,10 +10,11 @@ use Mod\Core\Entities\System\Profile;
 use Mod\Lib\ApiError;
 use Mod\Lib\ApiReply;
 use Mod\Lib\ApiRequest;
+use Mod\Lib\Fields;
 
 return function (ApiRequest $request): void {
     $form = $request->dashboardForm();
-    $id = $form->optionalInteger('id', 1, PHP_INT_MAX);
+    $id = $form->optionalInteger('id', 1, Fields::MAX_ID);
     $name = $form->text('name', 80);
     foreach (ProfileDAO::all() as $other) {
         if ($other->id() !== $id && $other->name() === $name) {

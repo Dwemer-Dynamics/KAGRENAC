@@ -19,7 +19,7 @@ final class PluginDAO extends AbstractDAO {
         return self::sql()->fetchAllAssociativeIndexed('SELECT plugin_id, enabled, failures, disabled_reason FROM plugins');
     }
 
-    /** Turns a plugin on or off and forgets its earlier failures. */
+    /** Turns a plugin on or off, forgets its earlier failures, and drops queued events when turned off. */
     public static function setEnabled(string $pluginId, bool $enabled, string $reason = ''): void {
         self::sql()->executeStatement(
             'INSERT INTO plugins (plugin_id, enabled, disabled_reason) VALUES (?, ?, ?) ON CONFLICT (plugin_id) DO UPDATE
@@ -27,6 +27,9 @@ final class PluginDAO extends AbstractDAO {
             [$pluginId, $enabled, $reason],
             [1 => ParameterType::BOOLEAN]
         );
+        if (!$enabled) {
+            self::sql()->executeStatement('DELETE FROM plugin_events WHERE plugin_id = ?', [$pluginId]);
+        }
     }
 
     /** Counts failures in a row and returns the count; a success sets it back to zero. */

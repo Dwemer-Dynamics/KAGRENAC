@@ -55,6 +55,9 @@ final class PluginManager {
     public static function save(string $id, bool $enabled, Fields $settings): void {
         $plugin = self::all()[$id] ?? throw ApiError::notFound('This plugin is not installed any more.');
         if ($enabled) {
+            if ($plugin['error'] !== '') {
+                throw ApiError::badRequest('This plugin can not start: ' . $plugin['error']);
+            }
             try {
                 self::load($id);
             } catch (Throwable $error) {

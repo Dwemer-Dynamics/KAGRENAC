@@ -76,7 +76,7 @@ Never change a published version. Publish a new one.
 
 ## What Players Do
 
-In DwemerDistro: **Mods** > **Custom mods** > **Browse mods**, then **Install server**. **Download mod release** gives them
+In DwemerDistro: **Mods** > **Custom Mods** > **Browse Mods**, then **Install server**. **Download mod release** gives them
 the client package, which they install through the game's loader. DwemerDistro does not put files into the game. Say so on
 the release page.
 

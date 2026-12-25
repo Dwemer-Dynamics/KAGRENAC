@@ -52,7 +52,8 @@ try {
     $allowed = [];
     $file = null;
     foreach (ROUTES as [$method, $pattern, $candidate]) {
-        if (preg_match('~^' . str_replace('{id}', '(?<id>[1-9][0-9]{0,17})', $pattern) . '$~D', $address, $match) !== 1) {
+        $idPattern = str_starts_with($pattern, 'v1/ui/') ? '(?<id>[1-9][0-9]{0,8})' : '(?<id>[1-9][0-9]{0,17})';
+        if (preg_match('~^' . str_replace('{id}', $idPattern, $pattern) . '$~D', $address, $match) !== 1) {
             continue;
         }
         $allowed[] = $method;

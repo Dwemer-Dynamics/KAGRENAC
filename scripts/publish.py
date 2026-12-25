@@ -226,9 +226,9 @@ def package(args):
     manifest = validate(json.loads(raw))
     if nested and manifest["distribution"]["server"].get("root", ".").rstrip("/") != "server":
         raise ValueError("server/dwemer-mod.json needs distribution.server.root \"server\".")
-    repository = manifest.get("project_url", "").removesuffix(".git").rstrip("/")
-    if not re.fullmatch(r"https://github.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository):
-        raise ValueError("Set project_url to this mod's public GitHub repository.")
+    repository = manifest.get("project_url", "").rstrip("/")
+    if repository.endswith(".git") or not re.fullmatch(r"https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository):
+        raise ValueError("Set project_url to this mod's public GitHub repository (without .git).")
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,79}", args.version):
         raise ValueError("Use a simple version/tag, such as v1.0.0.")
     spec = manifest["distribution"]["server"]

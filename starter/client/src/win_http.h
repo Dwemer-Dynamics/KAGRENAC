@@ -2,6 +2,7 @@
 // Small helpers around WinHTTP, shared by the HTTP client and the doorbell. Include it only from .cpp files, so
 // <windows.h> never reaches your plugin.
 
+#include <cctype>
 #include <string>
 
 #include <windows.h>
@@ -41,10 +42,24 @@ struct HttpAddress {
     INTERNET_PORT port = 0;
     bool secure = false;
 
-    // Splits a URL. Returns false when it is not an http or https address.
+    // Splits a URL. Returns false when it is not an http, https, ws or wss address.
     bool parse(const std::string& url)
     {
-        std::wstring wide = toWide(url);
+        std::string normalized = url;
+        auto startsWith = [](const std::string& value, const char* prefix) {
+            for (size_t i = 0; prefix[i] != '\0'; ++i) {
+                if (i >= value.size() || std::tolower(static_cast<unsigned char>(value[i])) != prefix[i]) {
+                    return false;
+                }
+            }
+            return true;
+        };
+        if (startsWith(normalized, "ws://")) {
+            normalized.replace(0, 2, "http");
+        } else if (startsWith(normalized, "wss://")) {
+            normalized.replace(0, 3, "https");
+        }
+        std::wstring wide = toWide(normalized);
         URL_COMPONENTS parts{};
         parts.dwStructSize = sizeof(parts);
         parts.dwHostNameLength = static_cast<DWORD>(-1);
