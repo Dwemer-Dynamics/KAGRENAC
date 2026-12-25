@@ -11,12 +11,16 @@ declare(strict_types=1);
 namespace Mod\Core\DbManager;
 
 use Closure;
+use Doctrine\DBAL\Driver;
+use Doctrine\DBAL\Driver\Middleware;
+use Doctrine\DBAL\Driver\Middleware\AbstractDriverMiddleware;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\ORMSetup;
 use Mod\Core\DbManager\Dao\AbstractDAO;
 use Mod\Lib\AppConfig;
+use SensitiveParameter;
 
 final class Database {
     private static ?EntityManagerInterface $entityManager = null;
@@ -31,6 +35,7 @@ final class Database {
         }
         $mapping = ORMSetup::createAttributeMetadataConfiguration([__DIR__ . '/../entities'], false);
         $mapping->enableNativeLazyObjects(true);
+        $mapping->setMiddlewares([self::sessionMiddleware()]);
         $connection = DriverManager::getConnection([
             'driver' => 'pdo_pgsql',
             'host' => AppConfig::get('host'),
@@ -56,5 +61,24 @@ final class Database {
      */
     public static function transaction(Closure $writes): mixed {
         return self::boot()->getConnection()->transactional($writes);
+    }
+
+    /** Resolves tables in public and interprets timestamps in UTC on each connection. */
+    private static function sessionMiddleware(): Middleware {
+        return new class implements Middleware {
+            /** Wraps the DBAL driver so every new connection pins search_path and UTC. */
+            public function wrap(Driver $driver): Driver {
+                return new class ($driver) extends AbstractDriverMiddleware {
+                    /** Opens the connection, then sets search_path and UTC. */
+                    public function connect(#[SensitiveParameter] array $params): Driver\Connection {
+                        $connection = parent::connect($params);
+                        $connection->exec('SET search_path TO public');
+                        $connection->exec("SET TIME ZONE 'UTC'");
+
+                        return $connection;
+                    }
+                };
+            }
+        };
     }
 }

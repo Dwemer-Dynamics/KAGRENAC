@@ -26,9 +26,13 @@ final class SameOriginRequest {
         if (!in_array($server['HTTP_SEC_FETCH_SITE'] ?? 'same-origin', ['same-origin'], true)) {
             return false;
         }
+        $host = $server['HTTP_HOST'] ?? null;
+        if (!is_string($host) || $host === '' || preg_match('/[\s\/\\\\?#@]/', $host) === 1) {
+            return false;
+        }
         $https = strtolower((string) ($server['HTTPS'] ?? ''));
         $scheme = $https !== '' && $https !== 'off' ? 'https' : 'http';
-        $expected = self::originOf($scheme . '://' . (string) ($server['HTTP_HOST'] ?? ''));
+        $expected = self::originOf($scheme . '://' . $host);
         $sent = self::originOf((string) ($server['HTTP_ORIGIN'] ?? $server['HTTP_REFERER'] ?? ''));
 
         return $expected !== null && $sent === $expected;
