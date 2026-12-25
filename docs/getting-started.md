@@ -1,8 +1,15 @@
-# Getting started: from download to your first AI prototype
+# Getting started: make your own mod
 
-Talk to your coding agent. It runs setup, writes the plan and records current progress in
-[PROJECT.md](../PROJECT.md). You supply missing choices, enter credentials privately and
-check the result in game. There is no form to complete first.
+Talk to your coding agent. It checks the tools, makes your mod its own repository and continues
+there. You make the choices, enter keys privately and test in game.
+
+1. [Before you start](#before-you-start): the tools.
+2. [New project](#new-project): make the mod.
+3. **Work in the new mod**, with its own `docs/getting-started.md`: server, client, language
+   model, voice and game plugin.
+
+Does your mod speak protocol 1, with `scripts\project.ps1` in it? Then use
+[Older mods](#older-mods).
 
 ## Before you start
 
@@ -36,15 +43,12 @@ connected gameplay still need a compatible, running distro.
 
 **Core compatibility:** run **Update Distro**, including after a fresh base-image install.
 The launcher fetches Core's current `main` and installs its helpers; no launcher rebuild is
-needed for this compatibility update. Guided deployment needs `setup-web --protect-project`,
-`setup-web --protect-root`, `update --expect-commit` and `server_folder` support. The older
-v1.0.8 tag lacks them; a fresh base image can need this update too. Check capabilities rather than the version label.
-Inspect the installed `ddistro_custom_mod --help` and run `doctor` after updating.
-If the switches are still missing, inspect the failed updater step and stop deployment;
-do not weaken the preflight or patch shared tools silently. The [manual route](../SETUP.md)
-is separate and still requires its own web-protection and patched-PHP checks.
+needed for this compatibility update. A new mod needs PHP 8.4 and a Core that understands
+`composer_json`, `web` and `requirements.php` in the manifest; the mod's deploy command refuses
+an older Core and says so. If that still happens after an update, inspect the failed updater
+step. Do not weaken the check or patch shared tools silently.
 
-Doctor is diagnostic, not a readiness test. It does not start a stopped distro. Read each
+`doctor` is diagnostic, not a readiness test. It does not start a stopped distro. Read each
 WARN against what you chose:
 
 - A WARN about something your mod needs (Core, the server, the provider or voice you picked)
@@ -52,52 +56,77 @@ WARN against what you chose:
 - A WARN about an optional service you did not choose, such as local port 1234 when using
   OpenRouter, can be ignored.
 
-## The route
+## New project
 
-1. **Download and brief.** Clone KAGRENAC, open your agent and use the
-   [first prompt](../README.md#first-prompt-for-your-coding-agent). Reuse the conversation;
-   ask only for the missing game, starting feature and mod name. From the template clone,
-   [create the independent mod](#new-project) and work there thereafter. That copy is your
-   mod's repository; to keep it on GitHub, create an empty repository and push the copy.
-2. **Design the gameplay.** Fill PROJECT.md's Gameplay design with the experience the
-   player will see and hear. Use [Gameplay design](GAMEPLAY_DESIGN.md) for meaningful
-   triggers, participants, decisions, memory and outcomes. Free typed in-game chat is the
-   default; speech input is optional and must be requested. Automatic interactions yield
-   to the player and end cleanly. Do not substitute a hotkey with a canned line for chat.
-3. **Qualify the game integration.** Follow [Engine planning](ENGINE_PLANNING.md). Inspect
-   the installed game/build, native UI/input, observation sources, entity lifetime,
-   async transport, audio, action mechanisms and normal mod loading. Cite primary sources;
-   unknowns get a bounded probe and concrete alternatives. Reuse a reference port when
-   available, but check it against this game build and brief before port code.
-4. **Prepare the server alongside research.** Run doctor, commit the independent source
-   and deploy to its own named root. Existing configurations and other apps stay intact.
-   Set up providers and requested voice under the user's existing authority; missing game
-   hooks do not block independent server work. Credentials go on **API keys**, never in chat.
-5. **Build the first connected slice.** Prove the requested native mechanism first, then
-   connect it to the server. Install once through the qualified loader, pair privately,
-   review the actual diff and fix findings. Test the adapter's actual wire bytes, cancellation,
-   input restoration, text fallback and installed startup. A scaffold or console is not
-   the demo. The player should start the distro and the game, without transport, attach
-   or provider-arming commands each session.
-6. **Verify and expand.** Report server-ready, port-built and gameplay-verified separately.
-   The user launches the game and checks the visible loop, heard voice and each requested
-   action. Never infer those from a build or WAV. Add one feature at a time afterwards.
-   For NPC bios and world knowledge in bulk, follow [content authoring](CONTENT_AUTHORING.md).
+Create the parent folder first. Run this from the KAGRENAC clone:
 
-A blocked stage does not freeze independent work. Record the blocker, evidence and next
-probe in PROJECT.md; keep detailed engine notes in `ports/<engine>/PLAN.md` and generic
-setup friction in `docs/KAGRENAC_FLOW_REVIEW.md`. The agent performs authorized reversible
-setup itself and asks only when information, a material choice or authority is missing.
-Do not launch a game or make a paid call merely to fill a checklist.
+```powershell
+New-Item -ItemType Directory -Force D:\Mods | Out-Null
+powershell -ExecutionPolicy Bypass -File scripts\project.ps1 new `
+  -Destination D:\Mods\MyMod -Id my-mod -Name "My Mod" `
+  -Game "<game>, <installed version>" -Feature "Talk to nearby NPCs in game" `
+  -Engine <engine-folder> -InteractionMode manual -Voice none -WslDistro <distro>
+```
 
-## Repository layout
+Only `-Destination`, `-Id` and `-Name` are required.
 
-Default to **one source repository per mod**: server at the root, game client under
-`client/` or `ports/<engine>/`. Runtime copies are not separate repos. Offer a client/server
-split when independent maintenance is relevant or the user asks; record the choice and
-protocol/build/deploy ownership first. `new` has no two-repository switch.
+| Option | Holds |
+|---|---|
+| `-Destination` | A new folder on a local disk, outside every checkout and web root |
+| `-Id` | 3-32 characters: `a-z`, `0-9`, single hyphens. It never changes after installation. |
+| `-Name` | The name players see |
+| `-Game` | The game's name; after a comma, its version and mod tools |
+| `-Feature`, `-InteractionMode`, `-LlmProvider`, `-Voice` | Noted in the new `PROJECT.md` |
+| `-Engine` | The folder for the game plugin, `client/ports/<engine>/` |
+| `-ServerFolder` | The server's folder and address. Default: `<Name>Server` |
+| `-Description`, `-Author`, `-Icon`, `-Banner` | The mod's [card](#card) |
 
-## Where each copy lives
+The result is a complete mod in CHIM 4's layout, with its own name everywhere:
+
+| Folder | Holds |
+|---|---|
+| `server/` | PHP 8.4 server and dashboard |
+| `client/` | C++ library, console test program and `ports/` for the game plugin |
+| `docs/` | Its own guides |
+| `tools/` | `mod.ps1` for checks, building, deploying and pairing; `publish.py` for releases |
+
+`new` copies committed files only and runs `git init`. It commits nothing. Review the copy, commit
+it, and continue there:
+
+```powershell
+Set-Location D:\Mods\MyMod
+git add -A
+git commit -m "Start My Mod from KAGRENAC"
+tools\mod.ps1 doctor -WslDistro <distro>
+```
+
+Next: `docs\getting-started.md` in the new mod.
+
+The copy has no remote. To keep it on GitHub, create an empty repository (no README,
+licence or `.gitignore`), then `git remote add origin <url>` and `git push -u origin main`.
+GitHub's **Use this template** is not needed: it copies KAGRENAC itself.
+
+### Card
+
+The launcher and the Dwemer Dashboard show each installed mod as a card. Settle it from the
+conversation, not with a form. Artwork is never required.
+
+- **Description:** one line, at most 300 characters, on what the player does.
+- **Author:** only a name or team the user gives.
+- **Artwork:** only files the user may use. Banner 1280 x 720, icon 512 x 512, PNG or JPEG, at
+  most 4 MiB each. Never stretch them. Note the source and licence in the mod's `PROJECT.md`.
+
+## Older mods
+
+The rest of this page is for mods made before `starter/` existed: protocol 1, with
+`scripts\project.ps1` in the mod. Nothing changes for them, and nothing has to be moved.
+
+### Repository layout
+
+**One source repository per mod**: server at the root or in `server/`, game client under
+`client/` or `ports/<engine>/`. Runtime copies are not separate repos.
+
+### Where each copy lives
 
 | Copy | Job |
 |---|---|
@@ -109,14 +138,14 @@ Keep builds and paired configs outside source and every web root. A user-chosen 
 root is fine; record it in PROJECT.md. The deployed server is a committed runtime copy,
 not a second development checkout.
 
-## `scripts\project.ps1`
+### `scripts\project.ps1`
 
 Run these developer commands with Windows **powershell.exe**, from the mod's own checkout.
 They are setup/check tools, not the player's per-session launch steps.
 
 | Command | Purpose |
 |---|---|
-| `new` | Copy committed template HEAD into a new independent repo; no history or secrets |
+| `new` | Only in the KAGRENAC clone: make a [new project](#new-project) |
 | `doctor` | Read-only tool, distro, server and exposure diagnostics; WARN/SKIP are not readiness |
 | `setup` | Build the console/shared C++ client; optional for a port that does not use it |
 | `check` | PHP/shell checks and warning-free x64/x86 client build; no database writes |
@@ -125,47 +154,6 @@ They are setup/check tools, not the player's per-session launch steps.
 | `pair` | Write a new private client config, without printing a token |
 | `package` | Package committed server source and an external client build as release ZIPs for review; see [community publishing](PUBLISHING.md#build-and-review) |
 | `publish` | After approval, publish a reviewed release to the exact authorized repository; see [community publishing](PUBLISHING.md#publish-after-approval) |
-
-### New project
-
-Create the parent folder first. This example is a conversation-only starting brief,
-not a claim of support for a particular engine:
-
-```powershell
-New-Item -ItemType Directory -Force D:\Mods | Out-Null
-powershell -ExecutionPolicy Bypass -File scripts\project.ps1 new `
-  -Destination D:\Mods\MyMod -Id my-mod -Name "My Mod" `
-  -Game "<game and installed version>" -Feature "Talk to nearby NPCs in game" `
-  -Engine <engine-folder> -InteractionMode manual -Voice none -WslDistro <distro>
-```
-
-The destination must be new, on a local fixed disk, outside every checkout and web root.
-Only committed HEAD is copied; uncommitted template work is reported and excluded.
-`new` sets the mod's manifest, brief, paths and stage states and runs `git init`; it commits
-nothing. The copy uses CHIM 4's layout: `server/` holds the server, its docs and tools
-(including `server/scripts/project.ps1`), and `client/` holds the client and
-`client/ports/`. Its deploy needs a DwemerDistro Core that installs `server/dwemer-mod.json`
-from a branch; the mod is then served at `http://127.0.0.1:19000/<Name>Server/server/`. An existing engine reference is a starting plan, not proof. An unknown engine
-gets a short PLAN.md starter without invented capabilities. `-InteractionMode` only records
-planning text. Optional brief fields include `-LlmProvider`, `-Voice` and `-ServerFolder`.
-Optional [card identity](#card-identity-and-local-preview) fields are `-Description`,
-`-Author`, `-Icon` and `-Banner`; without artwork the copy names none rather than reusing
-the KAGRENAC image.
-
-Review and commit the copy before deployment. Every later command runs in that copy:
-
-```powershell
-Set-Location D:\Mods\MyMod
-git add -A
-git commit -m "Start My Mod from KAGRENAC"
-powershell -ExecutionPolicy Bypass -File server\scripts\project.ps1 doctor -WslDistro <distro>
-powershell -ExecutionPolicy Bypass -File server\scripts\project.ps1 deploy -WslDistro <distro>
-```
-
-The copy has no remote. To keep it on GitHub, create an empty repository (no README,
-licence or `.gitignore`), then `git remote add origin <url>` and `git push -u origin main`.
-GitHub's **Use this template** is not needed: it copies the template itself, and you would
-still run `new` from it.
 
 ### Card identity and local preview
 
@@ -176,12 +164,11 @@ credit and, for a version 2 manifest, `game.name` remain manifest metadata that 
 shows. This is a light step taken from the conversation, not a form; artwork is never required.
 
 - **Description:** one line (at most 300 characters) on what the player does, written from the
-  brief. Claim nothing the evidence does not show; `new` leaves a generic line until then.
+  brief. Claim nothing the evidence does not show.
 - **Author:** only a name or team the user gives. Never guess one.
 - **Artwork:** only files the user supplies or picks and may use, with where each came from
   in PROJECT.md and the source and attribution beside the images (for example
-  `ui/images/ART_SOURCES.md`). Pass them to `new` as `-Icon` and `-Banner`, or later commit
-  them under `ui/images/` and name them in `assets`.
+  `ui/images/ART_SOURCES.md`). Commit them under `ui/images/` and name them in `assets`.
   - **Recommended banner:** 1280 x 720 (16:9), PNG or JPEG, at most 4 MiB.
   - **Recommended icon:** 512 x 512 PNG, transparent background preferred.
   - **Preparing art:** preserve proportions and never stretch. Crop to fit only when nothing
@@ -244,8 +231,8 @@ OpenRouter `google/gemma-4-31b-it`; supported bounded decisions use `typesafe/je
 JEV's shipped endpoint selects an answering NPC, not arbitrary actions. See
 [CONNECTORS.md](../CONNECTORS.md) for configuration and contracts.
 
-Set the key privately on the dashboard's **API keys** page, under **Configuration**. For a
-new project it is at `http://127.0.0.1:19000/<Name>Server/ui/api_keys.php`, for example
+Set the key privately on the dashboard's **API keys** page, under **Configuration**. For a mod
+with its own server folder it is at `http://127.0.0.1:19000/<Name>Server/ui/api_keys.php`, for example
 `http://127.0.0.1:19000/MyModServer/ui/api_keys.php` (see [Server folder](#server-folder)).
 After setting the key with OpenRouter selected, an agent can use:
 
@@ -276,10 +263,9 @@ supported build is a candidate; each action still needs its own in-game outcome 
 
 ### Server folder
 
-`new` sets `server_folder` to `<Name>Server`, for example `MyModServer`, under
+The manifest's `server_folder`, for example `MyModServer`, is the folder under
 `/var/www/html/`, served at `http://127.0.0.1:19000/MyModServer`. Core still manages its
-database (`custom_<id>`, hyphens become underscores), backups and lifecycle. Use
-`-ServerFolder` for another valid, unreserved name; an existing folder is refused.
+database (`custom_<id>`, hyphens become underscores), backups and lifecycle.
 
 Resolve an existing install from Core's registry, then the manifest, then the legacy
 `custom-mods/<id>` fallback. Old copies stay compatible. Moving an existing install is a

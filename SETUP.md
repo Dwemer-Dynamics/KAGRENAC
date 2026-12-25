@@ -38,10 +38,9 @@ removal. The console steps are developer checks, not prerequisites for a game po
 |---|---|
 | Kagrenac (server at the root, client in `client/`) | <https://github.com/Dwemer-Dynamics/Kagrenac> |
 
-Use `main` (default, the stable baseline); there is no `dev` branch. For your own mod,
-clone it and run [`project.ps1 new`](docs/getting-started.md#new-project): it makes a
-separate copy with its own Git repository and no remote. Create an empty GitHub repository
-and push that copy.
+Use `main` (default, the stable baseline); there is no `dev` branch. For your own new mod,
+clone it and run [`project.ps1 new`](docs/getting-started.md#new-project) instead of following
+this page: it makes a separate, newer kind of mod with its own guides.
 Use GitHub's **Use this template** only to keep your own copy of the template itself
 ([MAKE_IT_YOURS.md](MAKE_IT_YOURS.md)).
 

@@ -1,7 +1,9 @@
 # Start here
 
-New project? Use [the guided setup](docs/getting-started.md) and keep its current state in
-[PROJECT.md](PROJECT.md). This page is a reference map, not another setup route.
+New project? Use [the guided setup](docs/getting-started.md). The new mod has its
+[own documentation](starter/docs/README.md).
+
+This page is the reference map of the older base (protocol 1).
 
 ## Which document answers what
 

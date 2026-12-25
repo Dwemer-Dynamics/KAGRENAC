@@ -47,7 +47,7 @@ root copy.
    powershell -ExecutionPolicy Bypass -File scripts\build.ps1
    ```
 
-   `main` is the stable baseline; there is no `dev` branch. For your own mod, run
+   `main` is the stable baseline; there is no `dev` branch. For your own new mod, run
    `project.ps1 new` from a clone instead ([guided setup](../docs/getting-started.md#new-project)). From the
    repository root, `scripts\project.ps1 setup` runs the same build.
 
@@ -101,7 +101,7 @@ with `--config <file>`) overrides any key it sets.
 
 | Key | Default | Meaning |
 |---|---|---|
-| `server_url` | `http://127.0.0.1:19000/custom-mods/KagrenacServer` | Where the server is. Pairing writes the route of the install it runs in; for a new project made with `project.ps1 new` that is `http://127.0.0.1:19000/<Name>Server` (for example `.../MyModServer`). The shipped default is the template's manual install route from `../SETUP.md`. A legacy launcher install is `http://127.0.0.1:19000/custom-mods/example-server` (the launcher id stays `example-server` for compatibility). 19000 is DwemerDistro's shared custom mods port (`CUSTOM_MODS_PORT`); if it is changed (then `sudo ddistro_custom_mod setup-web`), update this URL too. |
+| `server_url` | `http://127.0.0.1:19000/custom-mods/KagrenacServer` | Where the server is. Pairing writes the route of the install it runs in; for a mod with its own server folder that is `http://127.0.0.1:19000/<Name>Server` (for example `.../MyModServer`). The shipped default is the template's manual install route from `../SETUP.md`. A legacy launcher install is `http://127.0.0.1:19000/custom-mods/example-server` (the launcher id stays `example-server` for compatibility). 19000 is DwemerDistro's shared custom mods port (`CUSTOM_MODS_PORT`); if it is changed (then `sudo ddistro_custom_mod setup-web`), update this URL too. |
 | `token` | empty | Required. From the server's `config/config.php`. |
 | `session_id` | `demo-save-1` | Keeps NPC history apart, e.g. one per save game. |
 | `timeout_seconds` | `40` | HTTP timeout per phase (connect, send, waiting for the reply headers, each read), 1-300. WinHTTP checks it coarsely (a 1 second setting fired after about 2-4 seconds in tests), so a call can block longer; any reply that completes after `timeout_seconds` is discarded with an error, never applied. A timed-out turn is never retried. |

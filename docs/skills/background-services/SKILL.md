@@ -5,7 +5,10 @@ description: Add a background process that runs inside DwemerDistro and starts w
 
 # Background services
 
-By default a mod has no background service, worker, queue, watcher or startup task
+A mod made from `starter/` already has its services in `server/bin/services.sh`; add a job
+there with its own recipe. This page is for the older base.
+
+By default such a mod has no background service, worker, queue, watcher or startup task
 ([AGENTS.md](../../../AGENTS.md#keep-it-simple)). `project.ps1` never starts one. Use this
 skill only after the user asked for one. Record the request and why in PROJECT.md
 Decisions. This is about the WSL side only; a game-side helper follows

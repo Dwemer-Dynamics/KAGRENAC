@@ -114,7 +114,7 @@ install, before publishing it:
 - Create your own public HTTPS repository, push every branch the manifest offers (just `main`
   unless you add more), and set `project_url` to that repository.
 - Your new `id` is a folder Core's web protection does not know. Set `server_folder` (for
-  example `"MyModServer"`; `project.ps1 new` does): Core then installs the mod at
+  example `"MyModServer"`): Core then installs the mod at
   `/var/www/html/MyModServer` and denies `.git/`, the source folders, `config.json` and `.env`
   there before the folder is made. Without it, add equivalent Apache deny rules for
   `/custom-mods/<your-id>`, or keep those folders out of the repository you publish.
@@ -140,9 +140,7 @@ Rules every copy must follow:
 ## Icon and banner (optional)
 
 `assets` gives the launcher and the Dashboard pictures for the mod. KagrenacServer uses the
-square 512 x 512 PNG `ui/images/kagrenac.png` as both the icon and the banner. A project made
-with `project.ps1 new` starts with no `assets` (a neutral card) unless `-Icon` or `-Banner` is
-given; `kagrenac.png` stays only as its in-app navbar icon. For your own mod, the recommended
+square 512 x 512 PNG `ui/images/kagrenac.png` as both the icon and the banner. For your own mod, the recommended
 sizes are a 1280 x 720 (16:9) PNG or JPEG banner of at most 4 MiB and a 512 x 512 PNG icon,
 transparent background preferred. Preserve proportions: fit and pad with a matching colour
 rather than crop away a title, never stretch, and keep text clear of the edges. Record the

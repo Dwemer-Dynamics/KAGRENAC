@@ -1,10 +1,12 @@
 # Protocol, version 1
 
+For mods made from the older base. New mods speak [version 2](starter/docs/protocol.md).
+
 The game (client) talks to the server over plain HTTP with JSON. This file is the
 contract between KagrenacClient (`client/`) and KagrenacServer (the repository root); it is
 the only copy, shared by both components.
 
-- Base URL for a new project made with `project.ps1 new`: `http://127.0.0.1:19000/<Name>Server`
+- Base URL of a mod with its own server folder: `http://127.0.0.1:19000/<Name>Server`
   (for example `http://127.0.0.1:19000/MyModServer`). The template's manual install uses
   `http://127.0.0.1:19000/custom-mods/KagrenacServer`; a legacy launcher install uses
   `http://127.0.0.1:19000/custom-mods/example-server`.

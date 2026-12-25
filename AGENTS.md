@@ -1,10 +1,46 @@
 # AGENTS.md
 
-Guidance for coding agents working on KAGRENAC AI Mod Maker, or on a project copied from it.
-The folder holding this file is the KagrenacServer component (these rules): the repository
-root in the template, `server/` in a mod made with `project.ps1 new`. `client/` is the
-KagrenacClient component, which adds its own rules in [client/AGENTS.md](client/AGENTS.md).
-Follow both when a change touches both.
+Guidance for coding agents working in the KAGRENAC AI Mod Maker repository.
+
+## Which part are you working on?
+
+| Task | Where | Rules |
+|---|---|---|
+| Make a new mod | A copy made by `scripts\project.ps1 new` | [Making a new mod](#making-a-new-mod), then the copy's own `AGENTS.md` |
+| Change what new mods start with | `starter/` | [Changing the starter](#changing-the-starter) and [starter/AGENTS.md](starter/AGENTS.md) |
+| Fix the older base, or a mod made from it | Everything else | [Older base](#older-base) and all sections after it |
+
+## Making a new mod
+
+1. Get only the missing game, starting feature and mod name from the conversation.
+2. Follow [guided setup](docs/getting-started.md): check the tools, run `project.ps1 new`,
+   review the copy and commit it.
+3. Continue **in the copy**. It has its own `AGENTS.md`, `PROJECT.md` and guides. The older
+   base's rules, skills and guides do not apply there.
+4. Silence grants no install, provider call, commit or publication. Use the DwemerDistro the
+   user names; never reinstall or replace it. If there is none, offer the
+   [installation guide](https://dwemerdynamics.com/custom-mods/installation.html#InstallDistro)
+   once and continue with planning.
+
+## Changing the starter
+
+- It stays a complete mod that builds and runs under its placeholder names. `new` replaces
+  `Example Mod`, `example-mod`, `example_mod`, `ExampleMod` and `Example Game`, so use
+  exactly these spellings.
+- Its reader has only their own mod: never mention the older base or this repository's files.
+- Keep out the names, lore, art and special features of any one game.
+- `new` adds `LICENSE` and `tools/publish.py` from this repository. Links to them in
+  `starter/` work in a new mod only.
+- Check the starter and a mod made from it, as
+  [checks.yml](.github/workflows/checks.yml) does.
+
+## Older base
+
+The server at the repository root and the client in `client/` speak protocol 1. Mods made
+before `starter/` existed are copies of them. They get fixes, not new features. The rules from
+here on are for this base and for such a mod, whose server is its repository root or
+`server/`. `client/` adds its own rules in [client/AGENTS.md](client/AGENTS.md); follow both
+when a change touches both.
 
 ## Start of every task
 
@@ -94,17 +130,13 @@ In [PROJECT.md](PROJECT.md) stage order.
   Package from committed source and external build output, never private runtime data.
   Publishing requires explicit authorization for that repository and release.
 
-- One source repository per mod. `project.ps1 new` creates an independent committed-source
-  copy outside every checkout/web root, commits nothing, and lays it out like CHIM 4: the
-  root holds only `README.md`, `.gitattributes` and `.github/`; `server/` holds the server
-  with its docs, tools and these rules; `client/` holds the client and
-  `client/ports/<engine>/`. A client change that needs a new server route lands in the same
-  pull request. Deploying that layout needs a DwemerDistro Core that branch-installs
-  `server/dwemer-mod.json`. The template keeps the server at its root so existing installs
-  keep updating. Separate client and server repositories are an optional explicit choice;
-  record ownership and build/deploy/pairing first.
+- One source repository per mod: the server at the root or in `server/`, the client in
+  `client/`. A client change that needs a new server route lands in the same pull request. The
+  template keeps this base at its root so existing installs keep updating. Separate client and
+  server repositories are an optional explicit choice; record ownership and
+  build/deploy/pairing first.
 - Keep template identities (`example-server`, `example-ai-server`, `example_ai_mod`), protocol
-  and legacy routes compatible. New projects get their own manifest id/name/server_folder;
+  and legacy routes compatible. Each mod has its own manifest id/name/server_folder;
   Core installs at `/var/www/html/<Name>Server`, database `custom_<id>`. Existing paths come
   from Core's registry, never guesses. Migration from `custom-mods/<id>` is explicit.
 - Keep builds, paired configs and private data outside source and web roots. Source folders
@@ -143,7 +175,8 @@ In [PROJECT.md](PROJECT.md) stage order.
   arbitrary usage budget on the player.
 
 - Plain PHP 8.2 with built-in extensions. Do not add Composer, frameworks, background
-  workers, queues or embeddings unless the user asks.
+  workers, queues or embeddings to this base unless the user asks. New mods get theirs from
+  `starter/`.
 - One small file per endpoint at the top level; shared helpers in `lib/`. Library files
   only declare functions, constants and classes, so requesting them over HTTP prints nothing.
 - Prefer clear, explicit code over abstractions. Small focused `final` classes are allowed
@@ -153,9 +186,6 @@ In [PROJECT.md](PROJECT.md) stage order.
   `ActionCatalog`, which any layer may read. Services never read the
   request, check tokens, start transactions, take locks or reply. Existing functions stay as
   compatibility facades with unchanged behaviour. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
-- A version 2 architecture is planned ([docs/MIGRATION_PLAN.md](docs/MIGRATION_PLAN.md)). It is
-  not implemented: do not build toward it in a mod or add its layers, queues, sockets or
-  workers until a migration phase is approved and marked done. These rules apply until then.
 
 ## Stable boundaries
 
