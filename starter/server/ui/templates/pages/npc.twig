@@ -23,7 +23,7 @@
         <option value="{{ profile.isDefault ? '' : profile.id }}"{{ npc.profile and npc.profile.id == profile.id ? ' selected' }}>{{ profile.name }}</option>
         {% endfor %}
     </select></label>
-    <div class="form-actions"><button type="submit">Save Character</button></div>
+    <div class="form-actions"><button type="submit" class="primary">Save Character</button></div>
 </form>
 <details class="card">
     <summary><h2>Own Settings</h2></summary>

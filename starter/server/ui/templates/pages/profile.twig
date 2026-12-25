@@ -12,7 +12,7 @@
         <label class="field">Note<input type="text" name="description" value="{{ profile.description }}" maxlength="400"></label>
     </div>
     <div class="form-actions">
-        <button type="submit">Save Name</button>
+        <button type="submit" class="primary">Save Name</button>
         {% if not profile.isDefault %}<button type="button" class="danger" data-post="profiles/delete" data-body="{{ {id: profile.id}|json_encode }}" data-confirm="Delete this profile? Its NPCs return to the default profile." data-then="{{ base }}/profiles">Delete Profile</button>{% endif %}
     </div>
 </form>

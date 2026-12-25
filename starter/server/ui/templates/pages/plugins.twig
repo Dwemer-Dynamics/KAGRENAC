@@ -16,7 +16,7 @@
     {% endfor %}
     {% if not plugin.error %}
     <label class="own-value"><input type="checkbox" class="toggle" name="enabled"{{ plugin.enabled ? ' checked' }}> Use This Plugin</label>
-    <div class="form-actions"><button type="submit">Save Plugin</button></div>
+    <div class="form-actions"><button type="submit" class="primary">Save Plugin</button></div>
     {% endif %}
 </form>
 {% else %}
