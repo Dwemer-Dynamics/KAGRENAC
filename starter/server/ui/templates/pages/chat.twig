@@ -1,0 +1,25 @@
+{% extends 'shell.twig' %}
+{% import 'ui.twig' as ui %}
+{% block title %}Test Chat{% endblock %}
+{% block note %}Uses the NPC's real settings. Nothing is remembered and the game does not hear it.{% endblock %}
+{% block current %}chat{% endblock %}
+{% block content %}
+{% if npcs %}
+<form class="card" id="chat">
+    <div class="field-row">
+        <label class="field">NPC<select name="npc_id" data-type="number">
+            {% for one in npcs %}<option value="{{ one.id }}"{{ npc and npc.id == one.id ? ' selected' }}>{{ one.name }}</option>{% endfor %}
+        </select></label>
+        <label class="field">Your Name<input type="text" name="player_name" value="Player" maxlength="120" required></label>
+    </div>
+    <ol class="chat-lines" id="chat-lines" aria-live="polite"></ol>
+    <div class="chat-input">
+        <label class="visually-hidden" for="chat-text">What You Say</label>
+        <input type="text" id="chat-text" name="text" maxlength="2000" placeholder="Say something" autocomplete="off" required>
+        <button type="submit">Send</button>
+    </div>
+</form>
+{% else %}
+<p class="empty">Nobody to talk to yet. Meet an NPC in the game first.</p>
+{% endif %}
+{% endblock %}

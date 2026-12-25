@@ -1,0 +1,43 @@
+{% extends 'shell.twig' %}
+{% import 'ui.twig' as ui %}
+{% block title %}Home{% endblock %}
+{% block note %}Set up AI conversations and see whether everything runs.{% endblock %}
+{% block current %}home{% endblock %}
+{% block content %}
+<section class="card">
+    <h2>Quickstart</h2>
+    <ol class="steps">
+        <li class="{{ model_ready ? 'is-done' }}">
+            <div><strong>Choose A Language Model</strong><p>It writes what NPCs say. Add your key, press Save Connector, then Test, then Use For Everyone.</p></div>
+            {{ model_ready ? ui.badge('Done', 'good') : ui.badge('Test Replies Only', 'warning') }}
+            <a class="button {{ model_ready ? 'secondary' }}" href="{{ base }}/connectors#llm">Open Connectors</a>
+        </li>
+        <li class="{{ voice_ready ? 'is-done' }}">
+            <div><strong>Choose A Voice (Optional)</strong><p>Without one, NPCs answer in text.</p></div>
+            {{ voice_ready ? ui.badge('Done', 'good') : ui.badge('Text Only', 'plain') }}
+            <a class="button secondary" href="{{ base }}/connectors#tts">Open Voices</a>
+        </li>
+        <li>
+            <div><strong>Talk Without The Game</strong><p>Test Chat answers right here. It needs one NPC the game has met.</p></div>
+            <a class="button secondary" href="{{ base }}/chat">Open Test Chat</a>
+        </li>
+        <li class="{{ game_seen ? 'is-done' }}">
+            <div><strong>Start The Game And Talk To Someone</strong><p>The game mod connects by itself once it has this server's address and token.</p></div>
+            {{ game.game_connected ? ui.badge('Connected', 'good') : (game_seen ? ui.badge('Not Playing', 'plain') : ui.badge('Not Seen Yet', 'warning')) }}
+            <a class="button secondary" href="{{ base }}/status">Open Status</a>
+        </li>
+    </ol>
+</section>
+<section class="card">
+    <h2>Recently Met</h2>
+    {% if npcs %}
+    <div class="npc-grid">
+        {% for npc in npcs %}
+        <a class="npc-card" href="{{ base }}/npcs/{{ npc.id }}">{{ ui.portrait(npc.id, npc.name, npc.has_portrait, 'card', api) }}<strong>{{ npc.name }}</strong><span>{{ npc.profile ?? 'Default Profile' }}</span></a>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="empty">Nobody yet. NPCs appear here when you first talk to them in the game.</p>
+    {% endif %}
+</section>
+{% endblock %}
