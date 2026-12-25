@@ -1,0 +1,12 @@
+{
+  "id": "speech-style",
+  "name": "Speech Style",
+  "version": "1.0.0",
+  "description": "Example plugin. Gives every NPC the same way of speaking and counts the lines you heard.",
+  "api": 1,
+  "hooks": ["prompt_section", "dialogue_heard"],
+  "permissions": [],
+  "settings": [
+    { "name": "style", "label": "How Everyone Speaks", "default": "Speak plainly and a little old-fashioned." }
+  ]
+}
